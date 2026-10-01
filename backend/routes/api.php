@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::prefix('auth')->group(function () {
+        Route::get('google', [SocialAuthController::class, 'redirect'])->defaults('provider', 'google')->middleware('throttle:social-auth');
         Route::get('{provider}/redirect', [SocialAuthController::class, 'redirect'])->whereIn('provider', ['google', 'apple'])->middleware('throttle:social-auth');
         Route::match(['get', 'post'], '{provider}/callback', [SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'apple'])->middleware('throttle:social-auth');
         Route::post('social/exchange', [SocialAuthController::class, 'exchange'])->middleware('throttle:social-auth');

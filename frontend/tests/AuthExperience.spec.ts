@@ -41,7 +41,7 @@ describe('authentication experience', () => {
     await google.get('button').trigger('click')
     expect(google.text()).toContain('Connecting…')
     expect(google.findAll('button[disabled]')).toHaveLength(2)
-    expect(navigate).toHaveBeenCalledWith('https://api.247.bd/api/v1/auth/google/redirect', { external: true })
+    expect(navigate).toHaveBeenCalledWith('https://api.247.bd/api/v1/auth/google', { external: true })
 
     const apple = mount(SocialAuthOptions)
     await apple.findAll('button')[1]!.trigger('click')

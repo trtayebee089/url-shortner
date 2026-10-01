@@ -107,6 +107,16 @@ Run one request after clearing `short-link:TestCode` to observe a cache miss, th
 7. **Workers:** run at least one `php artisan queue:work redis --queue=default,analytics --sleep=1 --tries=3 --timeout=60` process under Supervisor/systemd. Use `php artisan queue:restart` during deploys. Add one cron entry: `* * * * * cd /var/www/247url/backend && php artisan schedule:run >> /dev/null 2>&1`.
 8. **Operations:** make `storage` and `bootstrap/cache` writable by the PHP user, configure log rotation, monitor `/up`, queue failures and latency, back up MySQL, test restores, and deploy Sentry/OpenTelemetry only when configured. Telescope should remain development-only.
 
+### Hostinger database-queue deployment
+
+On Hostinger hosting where `QUEUE_CONNECTION=database`, redirect requests put `RecordLinkClick` jobs on the `analytics` queue. The `jobs` table alone does not process them. Configure one account cron job, every minute, to drain that queue using the PHP CLI and the deployed Laravel root (the parent of `public`):
+
+```text
+* * * * * cd /home/u246888667/domains/247.bd/public_html/api && /usr/bin/php artisan queue:work database --queue=analytics,default --stop-when-empty --max-time=50 --timeout=45 --tries=3
+```
+
+Keep `--timeout` below the database queue's `DB_QUEUE_RETRY_AFTER` (90 seconds by default). The worker command must run on the API host; the Nuxt frontend cannot process Laravel jobs. Check the cron's last output and the `jobs`, `failed_jobs`, `link_clicks`, `link_daily_stats`, and `links.clicks_count` tables after its first run. A successful redirect with growing `jobs` and zero `attempts` means no worker is consuming the queue. If a persistent worker becomes available, replace this cron with a supervised `queue:work database --queue=analytics,default` process rather than running both. Run Laravel's `schedule:run` separately for expiration and analytics pruning; it does not itself consume click jobs.
+
 Never run seeders in production unless their exact effect has been reviewed. Back up before schema changes and use maintenance mode for non-compatible migrations.
 
 Required manual production values include `APP_KEY`, `APP_URL`, `FRONTEND_URL`, `SHORT_URL_DOMAIN`, all `DB_*`, Redis host/password/TLS settings supported by the environment, `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXIES`, `ANALYTICS_HASH_KEY`, SMTP credentials/from address, every `RATE_LIMIT_*`, retention/location/geo choices, blocked/reserved domains, and both Nuxt API base variables plus public URLs. The browser uses the API's existing Sanctum bearer-token contract; `SANCTUM_STATEFUL_DOMAINS` and Laravel session-cookie settings matter only if that backend is later changed to cookie-based SPA authentication. Do not set `DEMO_USER_PASSWORD` or run the development seeder in production.
