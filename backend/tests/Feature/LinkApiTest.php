@@ -50,6 +50,15 @@ class LinkApiTest extends TestCase
         $this->patchJson("/api/v1/links/{$other->id}", ['custom_alias' => 'TakenAlias'])->assertUnprocessable()->assertJsonValidationErrors('custom_alias');
     }
 
+    public function test_creator_marketing_routes_are_reserved_case_insensitively(): void
+    {
+        $this->signIn();
+        foreach (['templates', 'solutions', 'integrations', 'help', 'for', 'Templates', 'HELP'] as $alias) {
+            $this->postJson('/api/v1/links', ['destination_url' => 'https://example.com', 'custom_alias' => $alias])
+                ->assertUnprocessable()->assertJsonValidationErrors('custom_alias');
+        }
+    }
+
     public function test_random_code_collision_is_retried_against_the_database_constraint(): void
     {
         Link::factory()->create(['short_code' => 'Taken01']);

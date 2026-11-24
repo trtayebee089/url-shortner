@@ -1,0 +1,13 @@
+
+> test
+> vitest run
+
+
+ RUN  v4.1.12 D:/00-SCRAPE-PROJECTS/00-247-URL-SHORTENER/frontend
+
+
+ Test Files  10 passed (10)
+      Tests  43 passed (43)
+   Start at  17:11:42
+   Duration  2.03s (transform 2.83s, setup 0ms, import 5.88s, tests 577ms, environment 7.36s)
+

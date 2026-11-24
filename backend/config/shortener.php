@@ -9,10 +9,10 @@ return [
     'cache_ttl_seconds' => (int) env('SHORT_LINK_CACHE_TTL', 3600),
     'negative_cache_ttl_seconds' => (int) env('SHORT_LINK_NEGATIVE_CACHE_TTL', 60),
     'allow_anonymous' => (bool) env('ALLOW_ANONYMOUS_LINKS', true),
-    'reserved_aliases' => array_filter(array_map('trim', explode(',', env(
+    'reserved_aliases' => array_unique(array_merge(['templates', 'solutions', 'integrations', 'help', 'for'], array_filter(array_map('trim', explode(',', env(
         'SHORT_RESERVED_ALIASES',
-        'admin,api,login,register,dashboard,settings,pricing,about,contact,terms,privacy,auth,logout,robots.txt,sitemap.xml,features,faq,resources,verify-email,forgot-password,reset-password,blog,docs'
-    )))),
+        'admin,billing,management,api,login,register,dashboard,settings,pricing,about,contact,terms,privacy,auth,logout,robots.txt,sitemap.xml,features,faq,resources,verify-email,forgot-password,reset-password,blog,docs'
+    )))))),
     'blocked_domains' => array_filter(array_map('strtolower', array_map('trim', explode(',', env('SHORT_BLOCKED_DOMAINS', ''))))),
     'analytics_retention_days' => (int) env('ANALYTICS_RETENTION_DAYS', 90),
     'analytics_hash_key' => env('ANALYTICS_HASH_KEY') ?: env('APP_KEY'),

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 247URL API
-  version: 1.1.0
+  version: 1.2.0
   description: Versioned API for authentication, link management, analytics, QR codes, moderation, and account management.
   license: { name: MIT, identifier: MIT }
 servers:
@@ -16,6 +16,8 @@ tags:
     description: Privacy-limited link analytics
   - name: Account
     description: Profile and API token management
+  - name: Bio Pages
+    description: Free beta profiles, publishing, attribution and moderation
   - name: Moderation
     description: Abuse reporting and administrator operations
 security: [{ sanctum: [] }]
@@ -229,8 +231,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [short_code, reason]
+              required: [reason]
+              oneOf:
+                - required: [short_code]
+                  not: { required: [bio_username] }
+                - required: [bio_username]
+                  not: { required: [short_code] }
               properties:
+                bio_username: { type: string, minLength: 3, maxLength: 30 }
                 short_code: { type: string, maxLength: 64 }
                 reporter_email: { type: [string, 'null'], format: email }
                 reason: { type: string, enum: [malware, phishing, spam, illegal, other] }
@@ -335,6 +343,466 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /bio-capabilities:
+    get:
+      operationId: bioCapabilities
+      tags:
+        - Bio Pages
+      summary: Discover the server-controlled free beta
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+  /bio-usernames/{username}/availability:
+    get:
+      operationId: bioUsernameAvailability
+      tags:
+        - Bio Pages
+      summary: Check a normalized non-reserved username
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 30
+  /bio-page:
+    get:
+      operationId: bioOwnerPage
+      tags:
+        - Bio Pages
+      summary: Get the current account saved draft or null
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+    post:
+      operationId: bioClaimPage
+      tags:
+        - Bio Pages
+      summary: Claim a fixed beta username
+      responses:
+        "201":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+    patch:
+      operationId: bioSaveDraft
+      tags:
+        - Bio Pages
+      summary: Save a validated document using optimistic concurrency
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - draft_version
+                - document
+              properties:
+                draft_version:
+                  type: integer
+                  minimum: 1
+                document:
+                  $ref: "#/components/schemas/BioDocument"
+  /bio-page/publish:
+    post:
+      operationId: bioPublish
+      tags:
+        - Bio Pages
+      summary: Publish the saved draft as an immutable revision
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - draft_version
+              properties:
+                draft_version:
+                  type: integer
+                  minimum: 1
+  /bio-page/unpublish:
+    post:
+      operationId: bioUnpublish
+      tags:
+        - Bio Pages
+      summary: Withdraw public access while preserving draft/history
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+  /bio-page/qr:
+    get:
+      operationId: bioQr
+      tags:
+        - Bio Pages
+      summary: Download canonical profile QR as SVG
+      responses:
+        "200":
+          description: QR attachment
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+  /bio-page/avatar:
+    post:
+      operationId: bioUploadAvatar
+      tags:
+        - Bio Pages
+      summary: Decode and re-encode a bounded raster upload
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+                - draft_version
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                draft_version:
+                  type: integer
+                  minimum: 1
+    delete:
+      operationId: bioRemoveAvatar
+      tags:
+        - Bio Pages
+      summary: Remove avatar from the versioned draft
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - draft_version
+              properties:
+                draft_version:
+                  type: integer
+                  minimum: 1
+  /bio-page/analytics:
+    get:
+      operationId: bioInsights
+      tags:
+        - Bio Pages
+      summary: Read queued page-specific metrics; visitors are visitor-days
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            enum:
+              - 7
+              - 30
+            default: 7
+  /public/bio-pages/{username}:
+    get:
+      operationId: bioPublishedPage
+      tags:
+        - Bio Pages
+      summary: Get published visible content only
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 30
+  /public/bio-pages/{username}/views:
+    post:
+      operationId: bioRecordView
+      tags:
+        - Bio Pages
+      summary: Request a deduplicated public view; server owns identity and revision
+      responses:
+        "202":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 30
+  /public/bio-avatars/{file}:
+    get:
+      operationId: bioAvatarAsset
+      tags:
+        - Bio Pages
+      summary: Serve a generated avatar; optional format=png for sharing images
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9-]{36}\.webp$
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - png
+  /admin/bio-pages:
+    get:
+      operationId: bioModerationList
+      tags:
+        - Bio Pages
+      summary: Paginated bio states for staff with moderation.view
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+  /admin/bio-pages/{id}:
+    get:
+      operationId: bioModerationInspect
+      tags:
+        - Bio Pages
+      summary: Inspect a published snapshot including a suspended page
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+    patch:
+      operationId: bioModerate
+      tags:
+        - Bio Pages
+      summary: Suspend or restore with moderation.manage and audit reason
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - action
+                - reason
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - suspend
+                    - restore
+                reason:
+                  type: string
+                  maxLength: 1000
+  /admin/bio-pages/{id}/history:
+    get:
+      operationId: bioModerationHistory
+      tags:
+        - Bio Pages
+      summary: Paginated moderation audit history
+      responses:
+        "200":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+  /@{username}/out/{blockKey}:
+    servers:
+      - url: /
+    get:
+      operationId: bioOutbound
+      tags:
+        - Bio Pages
+      summary: Resolve only the currently published visible action; ignore query destinations
+      responses:
+        "302":
+          description: Successful operation; see BIO_PAGE.md for response fields
+        "409":
+          description: Stale draft version or conflicting claim
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: Bio beta disabled or temporarily unavailable
+      security: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 30
+        - name: blockKey
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
 components:
   securitySchemes:
     sanctum: { type: http, scheme: bearer, bearerFormat: Sanctum }
@@ -364,13 +832,107 @@ components:
       description: Validation failed
       content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } }
   schemas:
+    BioDocument:
+      type: object
+      required:
+        - schema_version
+        - profile
+        - appearance
+        - blocks
+      properties:
+        schema_version:
+          type: integer
+          enum:
+            - 1
+        profile:
+          type: object
+          required:
+            - name
+            - bio
+            - avatar
+            - socials
+          properties:
+            name:
+              type: string
+              maxLength: 60
+            bio:
+              type: string
+              maxLength: 160
+            avatar:
+              type:
+                - string
+                - "null"
+              description: Only upload-generated paths can be used
+            socials:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                required:
+                  - id
+                  - platform
+                  - url
+                  - visible
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  platform:
+                    type: string
+                    enum:
+                      - facebook
+                      - messenger
+                      - instagram
+                      - tiktok
+                      - youtube
+                      - whatsapp
+                      - website
+                  url:
+                    type: string
+                    format: uri
+                  visible:
+                    type: boolean
+        appearance:
+          type: object
+          description: Validated theme, hex colors, font/shape enums and contrast rules; see BIO_PAGE.md
+        blocks:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required:
+              - id
+              - type
+              - order
+              - visible
+              - data
+            properties:
+              id:
+                type: string
+                format: uuid
+              type:
+                type: string
+                enum:
+                  - link
+                  - heading
+                  - text
+                  - social
+              order:
+                type: integer
+                minimum: 0
+                maximum: 49
+              visible:
+                type: boolean
+              data:
+                type: object
+                description: Type-specific validated fields; see BIO_PAGE.md
     RegisterRequest:
       type: object
       required: [name, email, password, password_confirmation]
       properties: { name: { type: string, maxLength: 120 }, email: { type: string, format: email }, password: { type: string, format: password }, password_confirmation: { type: string, format: password } }
     AuthResponse:
       type: object
-      properties: { data: { type: object, properties: { user: { $ref: '#/components/schemas/User' }, token: { type: string, description: Returned only by the Laravel API; the Nuxt BFF stores it in an HTTP-only cookie. } } }, message: { type: string } }
+      properties: { data: { type: object, properties: { user: { $ref: '#/components/schemas/User' }, token: { type: string, description: Returned by Laravel authentication; the existing Nuxt browser client uses a first-party cookie and Bearer header. } } }, message: { type: string } }
     UserResponse:
       type: object
       properties: { data: { $ref: '#/components/schemas/User' } }

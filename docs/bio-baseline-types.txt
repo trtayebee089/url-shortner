@@ -1,0 +1,5 @@
+
+> typecheck
+> nuxt typecheck
+
+[nuxt:tailwindcss] i Using default Tailwind CSS file

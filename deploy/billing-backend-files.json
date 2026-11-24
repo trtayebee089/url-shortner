@@ -1,0 +1,13 @@
+[
+  "app/Http/Controllers/Api/V1/AdminController.php",
+  "app/Http/Controllers/Api/V1/ManagementController.php",
+  "app/Http/Controllers/Api/V1/StaffAccessController.php",
+  "app/Http/Middleware/EnsureManagementPermission.php",
+  "app/Models/StaffRole.php",
+  "app/Models/User.php",
+  "app/Providers/AppServiceProvider.php",
+  "app/Services/RolePermissions.php",
+  "bootstrap/app.php",
+  "database/migrations/2026_10_31_000002_create_staff_roles.php",
+  "routes/api.php"
+]

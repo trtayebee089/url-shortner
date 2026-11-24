@@ -34,6 +34,7 @@ describe('UrlShortenerForm', () => {
     expect(wrapper.get('[data-test="copy"]').attributes('data-copy-text')).toBe('https://247.bd/mGnw4Cm')
 
     await wrapper.get('button.btn-secondary').trigger('click')
+    await vi.waitFor(() => expect(wrapper.findComponent(QrcodeVue).exists()).toBe(true))
     expect(wrapper.findComponent(QrcodeVue).props('value')).toBe('https://247.bd/mGnw4Cm')
   })
 

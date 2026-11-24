@@ -12,6 +12,7 @@ function setup(query: Record<string, string> = {}, verified = false) {
   const request = vi.fn().mockResolvedValue({ verified })
   vi.stubGlobal('useSeoPage', vi.fn())
   vi.stubGlobal('useRoute', () => ({ query }))
+  vi.stubGlobal('useCookie', () => ({ value: null }))
   vi.stubGlobal('useApi', () => ({ request }))
   vi.stubGlobal('useAuth', () => ({ login: vi.fn(), register: vi.fn() }))
   vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: 'https://api.247.bd/api/v1' } }))
@@ -21,6 +22,17 @@ function setup(query: Record<string, string> = {}, verified = false) {
 }
 
 describe('authentication experience', () => {
+  it('returns a verified customer to the selected template after login', async () => {
+    const { global } = setup()
+    const intent = { value: '/dashboard/bio?template=bloom&section=appearance' as string | null }
+    vi.stubGlobal('useCookie', () => intent)
+    vi.stubGlobal('useAuth', () => ({ login: vi.fn().mockResolvedValue({ data: { user: { email_verified_at: '2026-11-05' } } }) }))
+    const wrapper = mount(Login, { global })
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/dashboard/bio?template=bloom&section=appearance')
+    expect(intent.value).toBeNull()
+  })
   it('renders email and password forms with enabled social options', () => {
     const { global } = setup()
     for (const component of [Login, Register]) {
@@ -41,7 +53,7 @@ describe('authentication experience', () => {
     await google.get('button').trigger('click')
     expect(google.text()).toContain('Connecting…')
     expect(google.findAll('button[disabled]')).toHaveLength(2)
-    expect(navigate).toHaveBeenCalledWith('https://api.247.bd/api/v1/auth/google/redirect', { external: true })
+    expect(navigate).toHaveBeenCalledWith('https://api.247.bd/api/v1/auth/google', { external: true })
 
     const apple = mount(SocialAuthOptions)
     await apple.findAll('button')[1]!.trigger('click')

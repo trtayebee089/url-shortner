@@ -13,7 +13,7 @@ const links = [
 <template>
   <div class="w-full min-w-0 overflow-hidden rounded-2xl border border-[#d8dce5] bg-white text-[#10243c] shadow-[0_24px_60px_rgba(8,28,52,.13)]" aria-label="Illustrative 247URL product interface">
     <div class="flex min-h-11 items-center justify-between gap-3 border-b border-[#e6e9ef] bg-[#fbfcfe] px-4 sm:px-5">
-      <span class="flex items-center gap-2 text-xs font-bold"><span class="grid size-5 place-items-center rounded bg-brand text-[12px] text-white">↗</span>247URL <span class="hidden font-medium text-[#7b8799] sm:inline">/ Demo workspace</span></span>
+      <span class="flex items-center gap-2 text-xs font-bold"><BrandImage size="sm" /> <span class="hidden font-medium text-[#7b8799] sm:inline">/ Demo workspace</span></span>
       <span class="text-[10px] font-medium text-[#7b8799]">Illustrative product UI · demo data</span>
     </div>
     <div class="grid min-w-0" :class="compact ? '' : 'sm:grid-cols-[72px_minmax(0,1fr)]'">

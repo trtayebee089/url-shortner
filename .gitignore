@@ -10,3 +10,8 @@
 /.vscode/
 Thumbs.db
 .DS_Store
+
+/output/
+/docs/nuxt-upgrade-reference.txt
+**/client_secret_*.json
+/backend/*.zip

@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -127,5 +130,34 @@ class AuthApiTest extends TestCase
 
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $current->accessToken->id]);
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $other->accessToken->id]);
+    }
+
+    public function test_registration_queues_verification_without_waiting_for_mail_transport(): void
+    {
+        config(['queue.default' => 'database', 'mail.default' => 'array']);
+        $this->postJson('/api/v1/auth/register', ['name' => 'Queued', 'email' => 'queued@example.com', 'password' => 'SecurePass!123', 'password_confirmation' => 'SecurePass!123'])->assertCreated();
+
+        $transport = app('mailer')->getSymfonyTransport();
+        $this->assertCount(0, $transport->messages());
+        $row = DB::table('jobs')->where('queue', 'default')->first();
+        $this->assertNotNull($row);
+        $job = unserialize(json_decode($row->payload, true)['data']['command']);
+        $this->assertInstanceOf(SendQueuedNotifications::class, $job);
+        $this->assertInstanceOf(VerifyEmail::class, $job->notification);
+        $job->handle(app(ChannelManager::class));
+        $this->assertCount(1, $transport->messages());
+        $this->assertStringContainsString('signature=', $transport->messages()[0]->getOriginalMessage()->getHtmlBody());
+    }
+
+    public function test_queued_verification_skips_users_who_verified_before_delivery(): void
+    {
+        config(['queue.default' => 'database', 'mail.default' => 'array']);
+        $user = User::factory()->unverified()->create();
+        $user->sendEmailVerificationNotification();
+        $row = DB::table('jobs')->first();
+        $user->markEmailAsVerified();
+        $job = unserialize(json_decode($row->payload, true)['data']['command']);
+        $job->handle(app(ChannelManager::class));
+        $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
     }
 }

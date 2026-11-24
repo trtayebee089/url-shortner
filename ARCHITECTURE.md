@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-- **Nuxt 3** owns SSR marketing and legal pages, authentication/dashboard presentation, metadata, robots, sitemap, and one centralized browser API client configured by public runtime config.
+- **Nuxt 4** owns SSR marketing and legal pages, authentication/dashboard presentation, metadata, robots, sitemap, and one centralized browser API client configured by public runtime config.
 - **Laravel 12** is authoritative for identities, authorization, URL validation, code allocation, redirects, link state, analytics, QR codes, abuse controls, API tokens, and scheduled work.
 - **MySQL 8** is durable storage. `short_code` and `custom_alias` are unique. Production uses `utf8mb4_bin`, matching the documented case-sensitive alias behavior.
 - **Redis** is the redirect metadata cache and queue transport. Link mutations invalidate cache keys immediately. Cache failures are isolated from redirect resolution: Laravel falls back to MySQL, while analytics delivery is best-effort during an outage.
@@ -73,12 +73,14 @@ sequenceDiagram
     B->>N: Login credentials over HTTPS
     N->>L: POST /api/v1/auth/login
     L-->>N: User + plain token (once)
-    N-->>B: HTTP-only, Secure, SameSite=Lax cookie
+    N-->>B: First-party cookie (Secure in production, SameSite=Strict)
     B->>N: Dashboard API request
     N->>L: Authorization: Bearer token
     L-->>N: Authorized resource
-    N-->>B: JSON (token never exposed to client JS)
+    N-->>B: JSON rendered by the browser client
 ```
+
+The existing Nuxt browser client reads its first-party auth cookie and sends the Laravel token directly in an Authorization header. It is not an HTTP-only BFF token store; this feature preserves that existing architecture.
 
 Email verification gates dashboard resources. Password reset responses do not reveal whether an account exists. API tokens created in settings have explicit abilities and a 90-day default expiry.
 
@@ -98,3 +100,11 @@ Email verification gates dashboard resources. Password reset responses do not re
 - `/api/v1/*` on the API hostname goes to Laravel. The main hostname does not expose or proxy Laravel API paths.
 - `/dashboard/*`, authentication screens, legal pages, and marketing pages go to Nuxt SSR.
 - `/_nuxt/*` is the only long-lived public immutable cache location.
+
+## Link-in-Bio extension
+
+`BioPage` holds an account-owned versioned draft and points to an immutable `BioPageRevision`. A database-generated lowercase username has a unique index; a separate unique owner constraint enforces one page/account. Optimistic draft version checks and row-locked publication preserve draft/live isolation. Retired block UUIDs are tracked separately.
+
+Nuxt SSR renders `/@username` using the same component as the private editor. Laravel owns `/@username/out/{blockKey}`; the managed-Node frontend performs an explicit non-cacheable handoff to the API host. Nginx examples match `/@` before short-code fallback. No existing short-code routing contract changes.
+
+Published payloads may be cached by page/revision after authoritative account/publication checks. Bio events have separate tables and run on the existing analytics queue with unique UUID deduplication, UTC timestamps and Asia/Dhaka daily boundaries. Private avatars are re-encoded by GD and served through constrained asset routes. Server-only Satori/resvg generates branded OG PNGs. See [BIO_PAGE.md](BIO_PAGE.md) for the full model and operational contracts.

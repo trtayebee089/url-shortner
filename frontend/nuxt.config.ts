@@ -1,6 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   srcDir: 'app/',
+  serverDir: 'app/server',
+  dir: { public: 'app/public' },
 
   compatibilityDate: '2025-07-15',
 
@@ -14,8 +16,18 @@ export default defineNuxtConfig({
   ],
 
   css: [
+    '@fontsource/inter/400.css',
+    '@fontsource/inter/600.css',
+    '@fontsource/inter/700.css',
+    '@fontsource/inter/800.css',
+    '@fontsource/lora/400.css',
+    '@fontsource/noto-sans-bengali/400.css',
+    '@fontsource/noto-sans-bengali/600.css',
     '~/assets/css/main.css',
   ],
+
+  // Prefetch the destination a visitor interacts with, rather than every visible menu link.
+  experimental: { defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } } },
 
   typescript: {
     strict: true,
@@ -41,6 +53,8 @@ export default defineNuxtConfig({
       /**
        * Browser-visible Laravel API base URL.
        */
+      supportEmail: process.env.NUXT_PUBLIC_SUPPORT_EMAIL || 'support@247.bd',
+      abuseEmail: process.env.NUXT_PUBLIC_ABUSE_EMAIL || 'support@247.bd',
       apiBase:
         process.env.NUXT_PUBLIC_API_BASE ||
         'http://localhost:8000/api/v1',
@@ -79,14 +93,15 @@ export default defineNuxtConfig({
         lang: 'en',
       },
 
-      titleTemplate: '%s · 247URL',
+      titleTemplate: '%s · 247 BD',
 
       link: [
         {
           rel: 'icon',
-          type: 'image/svg+xml',
-          href: '/favicon.svg',
+          type: 'image/png',
+          href: '/247bd-favicon-v2-20261124.png',
         },
+        { rel: 'apple-touch-icon', href: '/247bd-touch-icon-v2-20261124.png' },
       ],
 
       meta: [
@@ -104,6 +119,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/admin': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store, max-age=0' } },
+    '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store, max-age=0' } },
     /**
      * Keep the homepage HTML tied to the active Nuxt build. Hashed Nuxt
      * assets remain cacheable, but cached SSR HTML can outlive a deployment.
@@ -121,7 +138,7 @@ export default defineNuxtConfig({
     },
 
     '/pricing': {
-      swr: 86400,
+      headers: { 'Cache-Control': 'no-store, max-age=0' },
     },
 
     '/resources': {
@@ -160,6 +177,7 @@ export default defineNuxtConfig({
      * noindex prevents search engines from indexing
      * authenticated application pages.
      */
+    '/dashboard': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store, max-age=0' } },
     '/dashboard/**': {
       ssr: false,
 

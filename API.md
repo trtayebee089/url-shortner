@@ -29,3 +29,11 @@ Core resources:
 Admin-only routes live under `/api/v1/admin` and require both Sanctum authentication and the `admin` role.
 
 Browser traffic uses the public Laravel API base and the API's existing expiring Sanctum bearer-token contract. The Nuxt client stores the current login token in a Secure, SameSite=Strict first-party cookie and sends it only as an `Authorization: Bearer` header to the configured API origin. Integration tokens use `links:read`, `links:write`, and `analytics:read` only; those scoped tokens cannot manage profile credentials, mint more tokens, or access administration. Production CORS must list exact frontend origins and must not use a wildcard when credentials are enabled.
+
+## Link-in-Bio beta API
+
+The full request/response and lifecycle contracts are in [BIO_PAGE.md](BIO_PAGE.md#api-contracts). New owner routes are `GET|POST|PATCH /bio-page`, `POST /bio-page/publish`, `POST /bio-page/unpublish`, `POST|DELETE /bio-page/avatar`, `GET /bio-page/qr`, and `GET /bio-page/analytics?days=7|30`. All require an active verified account and the `account:manage` token ability. Stale draft versions and duplicate username claims return 409.
+
+Discovery uses `GET /bio-capabilities`; availability uses `GET /bio-usernames/{username}/availability`. Public content/view routes are `GET /public/bio-pages/{username}` and `POST /public/bio-pages/{username}/views`; avatars use `GET /public/bio-avatars/{file}`. Public JSON excludes drafts and hidden actions.
+
+`GET /@username/out/{blockKey}` is a main-host/API-host web route outside the versioned JSON namespace; it ignores visitor-supplied destinations. Staff can list/inspect pages, inspect history, and suspend/restore through `/admin/bio-pages`. Existing `/abuse-reports` accepts exactly one of `short_code` or `bio_username`, and staff report rows include `bio_username`. See the OpenAPI document for these additions.

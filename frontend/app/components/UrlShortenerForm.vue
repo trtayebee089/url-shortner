@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import QrcodeVue from 'qrcode.vue'
 import type { ApiEnvelope, LinkRecord } from '~/types/api'
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
+const QrcodeVue = defineAsyncComponent(() => import('qrcode.vue'))
 withDefaults(defineProps<{ compact?: boolean; hero?: boolean; landing?: boolean }>(), { compact: false, hero: false, landing: false })
 const destinationUrl = ref(''); const customAlias = ref(''); const loading = ref(false); const result = ref<LinkRecord | null>(null); const error = ref(''); const errors = ref<Record<string, string[]>>({}); const showQr = ref(false)
 const { show } = useToast(); const { request } = useApi()

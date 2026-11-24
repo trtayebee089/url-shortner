@@ -1,0 +1,22 @@
+{
+  "domain": "247.bd",
+  "username": "u246888667",
+  "type": "nodejs",
+  "last_deployment": "01a20db9-bbb2-7375-98b0-18533ad7d5f8",
+  "framework": "nuxt",
+  "framework_version": "4.6.4",
+  "node_major": 22,
+  "git_auto_deployment": false,
+  "release_report": "docs/RELEASE-READINESS-2026-11-03.md",
+  "release_source": "output/release-readiness-20261103/review-source-20261103.zip",
+  "creator_ui_report": "docs/LINKTREE-EXPANSION-2026-11-05.md",
+  "creator_ui_source": "output/creator-release-20261105/site",
+  "logo_release_source": "output/logo-release-20261105/site",
+  "speed_release_source": "output/speed-release-20261105/site",
+  "speed_release_report": "docs/SPEED-OPTIMIZATION-2026-11-05.md",
+  "pricing_release_source": "output/pricing-release-20261106/site",
+  "pricing_release_report": "docs/PRICING-RELEASE-2026-11-06.md",
+  "current_logo_source": "247BD-Logo-v2.png",
+  "current_logo_release_source": "output/branding-v2-20261124/upload",
+  "current_favicon_source": "247BD-Favicon-v2.png"
+}

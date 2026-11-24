@@ -1,0 +1,267 @@
+
+> build
+> nuxt typecheck && nuxt build
+
+[nuxt:tailwindcss] i Using default Tailwind CSS file
+T  Building Nuxt for production...
+|
+•  Nuxt 3.21.11 (with Nitro 2.13.5, Vite 7.3.7 and Vue 3.5.43)
+[nuxt:tailwindcss] i Using default Tailwind CSS file
+|
+•  Nitro preset: node-server
+i Building client...
+i vite v7.3.7 building client environment for production...
+i transforming...
+i ✓ 379 modules transformed.
+i rendering chunks...
+i computing gzip size...
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-400-normal.DMkecbls.woff2               4.97 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-600-normal.Cc8MFFhd.woff2               5.10 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-700-normal.DlLaEgI2.woff2               5.10 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-800-normal.Cm7tD1pz.woff2               5.18 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-400-normal.DGGRlc-M.woff2                5.26 kB
+i ../.nuxt/dist/client/_nuxt/lora-vietnamese-400-normal.BxA6xcFr.woff2                5.29 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-600-normal.DRtmH8MT.woff2                5.43 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-700-normal.qfdV9bQt.woff2                5.44 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-800-normal.B--PVpEC.woff2                5.55 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-ext-400-normal.Caj59Max.woff2    6.08 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-ext-600-normal.C6cBZc4J.woff2    6.12 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-400-normal.Bbgyi5SW.woff                6.50 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-700-normal.BZaoP0fm.woff                6.63 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-600-normal.BuLX-rYi.woff                6.64 kB
+i ../.nuxt/dist/client/_nuxt/inter-vietnamese-800-normal.DDlpr_Ee.woff                6.64 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-400-normal.KugGGMne.woff                 7.06 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-800-normal.DUe57HfS.woff                 7.20 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-600-normal.B8X0CLgF.woff                 7.21 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-ext-700-normal.BoQ6DsYi.woff                 7.22 kB
+i ../.nuxt/dist/client/_nuxt/lora-vietnamese-400-normal.DlgyXXxo.woff                 7.43 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-400-normal.obahsSVq.woff2                 7.71 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-400-normal.B4URO6DV.woff2                    7.78 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-800-normal.CLIouy3y.woff2                    7.89 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-700-normal.CjBOestx.woff2                 7.90 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-700-normal.C3JjAnD8.woff2                    7.92 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-600-normal.plRanbMR.woff2                    7.94 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-ext-400-normal.DwoTidnb.woff     7.94 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-600-normal.CWCymEST.woff2                 7.97 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-800-normal.C7MGvYyJ.woff2                 7.99 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-ext-600-normal.DY6HLMBa.woff     8.04 kB
+i ../.nuxt/dist/client/_nuxt/lora-symbols-400-normal.DmcY0X7a.woff2                   9.48 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-400-normal.HOLc17fK.woff                  9.78 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-700-normal.DrXBdSj3.woff                  9.91 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-400-normal.q2sYcFCs.woff                     9.92 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-600-normal.4D_pXhcN.woff                  9.94 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-800-normal.CCHyn08d.woff                  9.94 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-800-normal.BU00tryP.woff                     9.96 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-700-normal.BUv2fZ6O.woff                     9.98 kB
+i ../.nuxt/dist/client/_nuxt/inter-greek-600-normal.BZpKdvQh.woff                    10.03 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-400-normal.BQZuk6qB.woff2            10.23 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-400-normal.DiV_iq0_.woff2       10.35 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-800-normal.BZOjs1Xv.woff2            10.44 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-600-normal.BokLars8.woff2       10.47 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-600-normal.Dfes3d0z.woff2            10.48 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-700-normal.BjwYoWNd.woff2            10.50 kB
+i ../.nuxt/dist/client/_nuxt/lora-symbols-400-normal.BK2bqsD8.woff                   11.30 kB
+i ../.nuxt/dist/client/_nuxt/lora-cyrillic-400-normal.CbVom6TB.woff2                 11.48 kB
+i ../.nuxt/dist/client/_nuxt/lora-latin-ext-400-normal.CyviI4c-.woff2                12.02 kB
+i ../.nuxt/dist/client/_nuxt/lora-cyrillic-ext-400-normal.DwaaZvol.woff2             12.53 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-400-normal.BNmU3xSe.woff        13.28 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-latin-600-normal.KNvJZft-.woff        13.33 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-400-normal.DQukG94-.woff             13.34 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-700-normal.LO58E6JB.woff             13.41 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-600-normal.Bcila6Z-.woff             13.46 kB
+i ../.nuxt/dist/client/_nuxt/inter-cyrillic-ext-800-normal.Ca-gJeZY.woff             13.48 kB
+i ../.nuxt/dist/client/_nuxt/lora-cyrillic-400-normal.BedExNGj.woff                  14.07 kB
+i ../.nuxt/dist/client/_nuxt/lora-latin-ext-400-normal.B9GmMl5M.woff                 15.69 kB
+i ../.nuxt/dist/client/_nuxt/lora-cyrillic-ext-400-normal.PiPRSBNu.woff              15.96 kB
+i ../.nuxt/dist/client/_nuxt/lora-math-400-normal.D2gccGFf.woff2                     16.29 kB
+i ../.nuxt/dist/client/_nuxt/lora-math-400-normal.BToItYw_.woff                      19.80 kB
+i ../.nuxt/dist/client/_nuxt/lora-latin-400-normal.DnxXpLNu.woff2                    21.15 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-400-normal.C38fXH4l.woff2                   23.66 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-700-normal.Yt3aPRUw.woff2                   24.36 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-800-normal.BYj_oED-.woff2                   24.40 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-600-normal.LgqL8muc.woff2                   24.45 kB
+i ../.nuxt/dist/client/_nuxt/lora-latin-400-normal.DBJS-Hc6.woff                     25.96 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-400-normal.CyCys3Eg.woff                    30.70 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-600-normal.CiBQ2DWP.woff                    31.26 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-800-normal.D1mf63XC.woff                    31.30 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-700-normal.BLAVimhd.woff                    31.32 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-400-normal.C1nco2VV.woff2               35.00 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-800-normal.DZJjya6U.woff2               36.13 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-700-normal.Ca8adRJv.woff2               36.24 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-600-normal.D2bJ5OIk.woff2               36.26 kB
+i ../.nuxt/dist/client/manifest.json                                                 38.88 kB │ gzip:  3.98 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-bengali-400-normal.BFibWJDZ.woff2     44.35 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-400-normal.77YHD8bZ.woff                47.56 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-bengali-600-normal.BVnGrJcL.woff2     47.64 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-800-normal.BOMpwxm3.woff                48.59 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-700-normal.TidjK2hL.woff                48.63 kB
+i ../.nuxt/dist/client/_nuxt/inter-latin-ext-600-normal.CIVaiw4L.woff                48.67 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-bengali-400-normal.BymQv2v6.woff      54.27 kB
+i ../.nuxt/dist/client/_nuxt/noto-sans-bengali-bengali-600-normal.d2kw9WWz.woff      56.80 kB
+i ../.nuxt/dist/client/_nuxt/bio.DWuiIL7c.css                                         0.58 kB │ gzip:  0.33 kB
+i ../.nuxt/dist/client/_nuxt/BioRenderer.BNpoRKHE.css                                 1.66 kB │ gzip:  0.65 kB
+i ../.nuxt/dist/client/_nuxt/r2NLF_Hp.js                                              0.23 kB │ gzip:  0.20 kB
+i ../.nuxt/dist/client/_nuxt/C91lQdef.js                                              0.26 kB │ gzip:  0.21 kB
+i ../.nuxt/dist/client/_nuxt/C0JfRo_x.js                                              0.26 kB │ gzip:  0.19 kB
+i ../.nuxt/dist/client/_nuxt/P2hxUGXo.js                                              0.33 kB │ gzip:  0.23 kB
+i ../.nuxt/dist/client/_nuxt/B_FtOzrB.js                                              0.34 kB │ gzip:  0.26 kB
+i ../.nuxt/dist/client/_nuxt/BZ742yKj.js                                              0.46 kB │ gzip:  0.33 kB
+i ../.nuxt/dist/client/_nuxt/DyqVcjgo.js                                              0.50 kB │ gzip:  0.34 kB
+i ../.nuxt/dist/client/_nuxt/DhoJ_J3C.js                                              0.62 kB │ gzip:  0.41 kB
+i ../.nuxt/dist/client/_nuxt/DYlfOzae.js                                              0.89 kB │ gzip:  0.58 kB
+i ../.nuxt/dist/client/_nuxt/75yLIBQt.js                                              0.90 kB │ gzip:  0.55 kB
+i ../.nuxt/dist/client/_nuxt/LxQsU5uz.js                                              0.94 kB │ gzip:  0.44 kB
+i ../.nuxt/dist/client/_nuxt/BYbbQWMw.js                                              0.99 kB │ gzip:  0.46 kB
+i ../.nuxt/dist/client/_nuxt/rZIN2_Tf.js                                              1.09 kB │ gzip:  0.63 kB
+i ../.nuxt/dist/client/_nuxt/DFaihyOy.js                                              1.10 kB │ gzip:  0.65 kB
+i ../.nuxt/dist/client/_nuxt/CAS22M7I.js                                              1.44 kB │ gzip:  0.82 kB
+i ../.nuxt/dist/client/_nuxt/BFApKTZC.js                                              1.50 kB │ gzip:  0.71 kB
+i ../.nuxt/dist/client/_nuxt/BG-GQrGv.js                                              1.53 kB │ gzip:  0.83 kB
+i ../.nuxt/dist/client/_nuxt/jrf92Jw5.js                                              1.58 kB │ gzip:  0.89 kB
+i ../.nuxt/dist/client/_nuxt/D8Gkgdbd.js                                              1.62 kB │ gzip:  0.89 kB
+i ../.nuxt/dist/client/_nuxt/oUAYQB8f.js                                              1.68 kB │ gzip:  0.96 kB
+i ../.nuxt/dist/client/_nuxt/CtjqVwfL.js                                              1.71 kB │ gzip:  0.99 kB
+i ../.nuxt/dist/client/_nuxt/B0-9-Jy3.js                                              1.78 kB │ gzip:  1.02 kB
+i ../.nuxt/dist/client/_nuxt/BtYyi2v6.js                                              1.82 kB │ gzip:  1.03 kB
+i ../.nuxt/dist/client/_nuxt/Dd1Ycp7W.js                                              1.86 kB │ gzip:  1.01 kB
+i ../.nuxt/dist/client/_nuxt/Q2OkKXZj.js                                              1.95 kB │ gzip:  1.00 kB
+i ../.nuxt/dist/client/_nuxt/Dpmyz4dO.js                                              2.13 kB │ gzip:  1.14 kB
+i ../.nuxt/dist/client/_nuxt/B8BxkKQS.js                                              2.56 kB │ gzip:  1.39 kB
+i ../.nuxt/dist/client/_nuxt/CAYIFJBy.js                                              2.68 kB │ gzip:  1.23 kB
+i ../.nuxt/dist/client/_nuxt/C9cEKsUr.js                                              2.69 kB │ gzip:  1.19 kB
+i ../.nuxt/dist/client/_nuxt/MwowHevU.js                                              2.78 kB │ gzip:  1.32 kB
+i ../.nuxt/dist/client/_nuxt/CegM5YqX.js                                              2.84 kB │ gzip:  1.59 kB
+i ../.nuxt/dist/client/_nuxt/VRNkP3WT.js                                              2.89 kB │ gzip:  1.49 kB
+i ../.nuxt/dist/client/_nuxt/a24EC-jH.js                                              3.21 kB │ gzip:  1.46 kB
+i ../.nuxt/dist/client/_nuxt/KUx2TzjE.js                                              3.22 kB │ gzip:  1.51 kB
+i ../.nuxt/dist/client/_nuxt/mONEKtjm.js                                              3.37 kB │ gzip:  1.61 kB
+i ../.nuxt/dist/client/_nuxt/CZYi2C1L.js                                              3.64 kB │ gzip:  1.71 kB
+i ../.nuxt/dist/client/_nuxt/CoT5HqLp.js                                              3.70 kB │ gzip:  1.54 kB
+i ../.nuxt/dist/client/_nuxt/MGCd0RH5.js                                              3.72 kB │ gzip:  1.89 kB
+i ../.nuxt/dist/client/_nuxt/D7myxzbd.js                                              3.74 kB │ gzip:  1.74 kB
+i ../.nuxt/dist/client/_nuxt/DIORRZd4.js                                              3.87 kB │ gzip:  1.88 kB
+i ../.nuxt/dist/client/_nuxt/CkEln3lv.js                                              4.12 kB │ gzip:  1.93 kB
+i ../.nuxt/dist/client/_nuxt/D_Eo9lux.js                                              4.25 kB │ gzip:  2.00 kB
+i ../.nuxt/dist/client/_nuxt/39lhJtRS.js                                              4.31 kB │ gzip:  1.96 kB
+i ../.nuxt/dist/client/_nuxt/Bw9WJ3LB.js                                              4.56 kB │ gzip:  2.02 kB
+i ../.nuxt/dist/client/_nuxt/BcxzSwSu.js                                              4.61 kB │ gzip:  1.99 kB
+i ../.nuxt/dist/client/_nuxt/DXu2ZKR8.js                                              4.68 kB │ gzip:  2.16 kB
+i ../.nuxt/dist/client/_nuxt/TMMPhfRY.js                                              4.71 kB │ gzip:  1.80 kB
+i ../.nuxt/dist/client/_nuxt/BClTxxAE.js                                              4.77 kB │ gzip:  1.99 kB
+i ../.nuxt/dist/client/_nuxt/Co3UcVXr.js                                              5.03 kB │ gzip:  2.23 kB
+i ../.nuxt/dist/client/_nuxt/ZUIrB7Y7.js                                              5.17 kB │ gzip:  2.37 kB
+i ../.nuxt/dist/client/_nuxt/CNi5ukhK.js                                              5.66 kB │ gzip:  2.23 kB
+i ../.nuxt/dist/client/_nuxt/CkjY3Wdg.js                                              6.21 kB │ gzip:  2.56 kB
+i ../.nuxt/dist/client/_nuxt/CXHSCt4j.js                                              6.31 kB │ gzip:  2.48 kB
+i ../.nuxt/dist/client/_nuxt/DwiNuzw8.js                                              6.64 kB │ gzip:  2.55 kB
+i ../.nuxt/dist/client/_nuxt/0F8qnPLV.js                                              6.73 kB │ gzip:  2.64 kB
+i ../.nuxt/dist/client/_nuxt/CX8XgVtW.js                                              7.06 kB │ gzip:  2.84 kB
+i ../.nuxt/dist/client/_nuxt/ijLYW1Pz.js                                              7.67 kB │ gzip:  2.83 kB
+i ../.nuxt/dist/client/_nuxt/Ca8H_UEN.js                                              8.31 kB │ gzip:  3.07 kB
+i ../.nuxt/dist/client/_nuxt/RlwNxCN8.js                                              9.04 kB │ gzip:  3.19 kB
+i ../.nuxt/dist/client/_nuxt/Lz7nShrO.js                                              9.05 kB │ gzip:  3.49 kB
+i ../.nuxt/dist/client/_nuxt/C-FZixsK.js                                             11.65 kB │ gzip:  4.14 kB
+i ../.nuxt/dist/client/_nuxt/zXsZUA8V.js                                             12.95 kB │ gzip:  4.79 kB
+i ../.nuxt/dist/client/_nuxt/rQiB3XyX.js                                             17.91 kB │ gzip:  5.90 kB
+i ../.nuxt/dist/client/_nuxt/DxPrKb4o.js                                             20.69 kB │ gzip:  7.28 kB
+i ../.nuxt/dist/client/_nuxt/DhrTvPP-.js                                             23.82 kB │ gzip:  8.53 kB
+i ../.nuxt/dist/client/_nuxt/CrfqXqKK.js                                            223.98 kB │ gzip: 82.35 kB
+i ✓ built in 5.09s
+√ Client built in 5108ms
+i Building server...
+i vite v7.3.7 building ssr environment for production...
+i transforming...
+i ✓ 310 modules transformed.
+i rendering chunks...
+i ✓ built in 3.22s
+√ Server built in 3245ms
+[nitro] √ Generated public .output/public
+[nitro] i Building Nuxt Nitro server (preset: node-server, compatibility date: 2025-07-15)
+[nitro] √ Nuxt Nitro server built
+  ├─ .output/server/chunks/_/error-500.mjs (4.9 kB) (2.06 kB gzip)
+  ├─ .output/server/chunks/_/nitro.mjs (254 kB) (58.8 kB gzip)
+  ├─ .output/server/chunks/build/_slug_-DwMgfgBv.mjs (6.58 kB) (2.08 kB gzip)
+  ├─ .output/server/chunks/build/about-84VqrlHa.mjs (2.9 kB) (1.42 kB gzip)
+  ├─ .output/server/chunks/build/admin-DlBr52n9.mjs (5.61 kB) (2.12 kB gzip)
+  ├─ .output/server/chunks/build/AdminDialog-BMFNs6BB.mjs (1.52 kB) (798 B gzip)
+  ├─ .output/server/chunks/build/analytics-BkAPKnlF.mjs (6.16 kB) (2.15 kB gzip)
+  ├─ .output/server/chunks/build/analytics-BqBSeDAD.mjs (6.35 kB) (2.15 kB gzip)
+  ├─ .output/server/chunks/build/AnalyticsChart-Dar4N4FX.mjs (2.66 kB) (1.16 kB gzip)
+  ├─ .output/server/chunks/build/api-B3WljqVo.mjs (5.1 kB) (1.91 kB gzip)
+  ├─ .output/server/chunks/build/asyncData-DZ9YVHK3.mjs (14.3 kB) (3.54 kB gzip)
+  ├─ .output/server/chunks/build/audit-CCfV0ptX.mjs (3.88 kB) (1.56 kB gzip)
+  ├─ .output/server/chunks/build/auth-C35eKPIS.mjs (1.01 kB) (463 B gzip)
+  ├─ .output/server/chunks/build/AuthShell-3Io8YBMO.mjs (2.22 kB) (1 kB gzip)
+  ├─ .output/server/chunks/build/billing-BheP552Z.mjs (389 B) (279 B gzip)
+  ├─ .output/server/chunks/build/billing-DCWBBs7R.mjs (10.5 kB) (3.01 kB gzip)
+  ├─ .output/server/chunks/build/bio-HXO7CwJp.mjs (27.8 kB) (7.65 kB gzip)
+  ├─ .output/server/chunks/build/bio-insights-DKqwPffJ.mjs (10.1 kB) (2.97 kB gzip)
+  ├─ .output/server/chunks/build/bio-public-00tRPh3u.mjs (9.94 kB) (3.16 kB gzip)
+  ├─ .output/server/chunks/build/bio-styles.BJGiOU3M.mjs (837 B) (462 B gzip)
+  ├─ .output/server/chunks/build/BioRenderer-Ca9MklVJ.mjs (6.93 kB) (2.27 kB gzip)
+  ├─ .output/server/chunks/build/BioRenderer-styles.DsQwU2sY.mjs (1.93 kB) (788 B gzip)
+  ├─ .output/server/chunks/build/client.precomputed.mjs (60.1 kB) (5.56 kB gzip)
+  ├─ .output/server/chunks/build/complete-zg9v815G.mjs (3.9 kB) (1.27 kB gzip)
+  ├─ .output/server/chunks/build/contact-BmyiocTq.mjs (2.73 kB) (1.07 kB gzip)
+  ├─ .output/server/chunks/build/CopyButton-BsQuNYjA.mjs (1.62 kB) (770 B gzip)
+  ├─ .output/server/chunks/build/create-XbNDR3kd.mjs (5.98 kB) (1.94 kB gzip)
+  ├─ .output/server/chunks/build/CreateLinkDialog-Cx3pH3b9.mjs (5.29 kB) (1.99 kB gzip)
+  ├─ .output/server/chunks/build/customers-BIH7gEgd.mjs (11.3 kB) (3.12 kB gzip)
+  ├─ .output/server/chunks/build/dashboard-DcbUc2io.mjs (9.71 kB) (2.85 kB gzip)
+  ├─ .output/server/chunks/build/default-DwSizgq-.mjs (10.2 kB) (2.32 kB gzip)
+  ├─ .output/server/chunks/build/domains-C0XKkldC.mjs (4.58 kB) (1.68 kB gzip)
+  ├─ .output/server/chunks/build/EmptyState-DIVZC958.mjs (1.38 kB) (674 B gzip)
+  ├─ .output/server/chunks/build/entry-styles.D72bk9X1.mjs (116 kB) (22.9 kB gzip)
+  ├─ .output/server/chunks/build/faq-Zm085Hod.mjs (4.63 kB) (2.08 kB gzip)
+  ├─ .output/server/chunks/build/features-dIAo25e4.mjs (22.9 kB) (6.18 kB gzip)
+  ├─ .output/server/chunks/build/forgot-password-CgToFdr2.mjs (6.59 kB) (2.05 kB gzip)
+  ├─ .output/server/chunks/build/index-7UY2lZ_H.mjs (16.4 kB) (3.95 kB gzip)
+  ├─ .output/server/chunks/build/index-BJZqAzZo.mjs (7.47 kB) (2.55 kB gzip)
+  ├─ .output/server/chunks/build/index-CYxiJE6z.mjs (8.97 kB) (2.93 kB gzip)
+  ├─ .output/server/chunks/build/index-DDGaiAN1.mjs (8.66 kB) (2.64 kB gzip)
+  ├─ .output/server/chunks/build/index-DGgcU0jP.mjs (12.2 kB) (3.15 kB gzip)
+  ├─ .output/server/chunks/build/index-oFcVexb_.mjs (16.4 kB) (4.8 kB gzip)
+  ├─ .output/server/chunks/build/LoadingState-BEpX7W_Y.mjs (1.13 kB) (575 B gzip)
+  ├─ .output/server/chunks/build/login-Bp0qLj-k.mjs (12.5 kB) (3.13 kB gzip)
+  ├─ .output/server/chunks/build/management-CRM4S4jR.mjs (1.48 kB) (666 B gzip)
+  ├─ .output/server/chunks/build/moderation-3jsmkw3_.mjs (16.9 kB) (4.05 kB gzip)
+  ├─ .output/server/chunks/build/payments-CyhGPYVf.mjs (17.3 kB) (3.93 kB gzip)
+  ├─ .output/server/chunks/build/plans-T9Pfe65H.mjs (20.2 kB) (4.15 kB gzip)
+  ├─ .output/server/chunks/build/pricing-CoUHm19D.mjs (6.62 kB) (2.23 kB gzip)
+  ├─ .output/server/chunks/build/privacy-DXeQ-pxo.mjs (2.77 kB) (1.38 kB gzip)
+  ├─ .output/server/chunks/build/profile-CfGHlRqJ.mjs (5.57 kB) (1.94 kB gzip)
+  ├─ .output/server/chunks/build/register-2R7AKs4V.mjs (9.59 kB) (2.31 kB gzip)
+  ├─ .output/server/chunks/build/reset-password-Clk8kw8W.mjs (9.45 kB) (2.37 kB gzip)
+  ├─ .output/server/chunks/build/server.mjs (73.5 kB) (18.4 kB gzip)
+  ├─ .output/server/chunks/build/settings-CroSovQn.mjs (3.81 kB) (1.48 kB gzip)
+  ├─ .output/server/chunks/build/SocialAuthOptions-DNUdeNFI.mjs (2.92 kB) (1.37 kB gzip)
+  ├─ .output/server/chunks/build/StatCard-BD6pLP08.mjs (1.76 kB) (818 B gzip)
+  ├─ .output/server/chunks/build/styles.mjs (543 B) (285 B gzip)
+  ├─ .output/server/chunks/build/subscriptions-B0HJGhAy.mjs (23.4 kB) (4.89 kB gzip)
+  ├─ .output/server/chunks/build/terms-DEoCyCzF.mjs (2.64 kB) (1.28 kB gzip)
+  ├─ .output/server/chunks/build/UrlShortenerForm-Cgl25unY.mjs (6.04 kB) (2.18 kB gzip)
+  ├─ .output/server/chunks/build/useAccess-CO6yruS0.mjs (1.48 kB) (586 B gzip)
+  ├─ .output/server/chunks/build/useApi-CYawU83-.mjs (458 B) (265 B gzip)
+  ├─ .output/server/chunks/build/useAuth-DTSZ2gSq.mjs (1.73 kB) (612 B gzip)
+  ├─ .output/server/chunks/build/useBioCapability-B2fbqll5.mjs (648 B) (334 B gzip)
+  ├─ .output/server/chunks/build/useLinks-BbR0T2hp.mjs (7.08 kB) (2.41 kB gzip)
+  ├─ .output/server/chunks/build/useManagement-BsQkJMVB.mjs (3.14 kB) (1.28 kB gzip)
+  ├─ .output/server/chunks/build/useResources-DybFLBit.mjs (5.13 kB) (2.07 kB gzip)
+  ├─ .output/server/chunks/build/users-D8sf3BNw.mjs (26.7 kB) (5.41 kB gzip)
+  ├─ .output/server/chunks/build/useSeoPage-BZdyVppZ.mjs (655 B) (367 B gzip)
+  ├─ .output/server/chunks/build/v3-DmqY39_w.mjs (896 B) (406 B gzip)
+  ├─ .output/server/chunks/build/verify-email-BgoFvBDw.mjs (5.71 kB) (1.86 kB gzip)
+  ├─ .output/server/chunks/raw/bengali.mjs (72.6 kB) (54.7 kB gzip)
+  ├─ .output/server/chunks/raw/latin.mjs (17.9 kB) (13.5 kB gzip)
+  ├─ .output/server/chunks/raw/LICENSE.mjs (4.6 kB) (2.09 kB gzip)
+  ├─ .output/server/chunks/routes/renderer.mjs (17.6 kB) (5.46 kB gzip)
+  ├─ .output/server/chunks/routes/robots.txt.mjs (842 B) (431 B gzip)
+  ├─ .output/server/chunks/routes/sitemap.xml.mjs (1.19 kB) (627 B gzip)
+  ├─ .output/server/chunks/virtual/_raw-helpers.mjs (298 B) (217 B gzip)
+  ├─ .output/server/chunks/virtual/_virtual_spa-template.mjs (94 B) (100 B gzip)
+  ├─ .output/server/index.mjs (1.75 kB) (769 B gzip)
+  └─ .output/server/package.json (1.41 kB) (580 B gzip)
+Σ Total size: 9.66 MB (3.54 MB gzip)
+[nitro] √ You can preview this build using node .output/server/index.mjs
+|
+—  ✨ Build complete!

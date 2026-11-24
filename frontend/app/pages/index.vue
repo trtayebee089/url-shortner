@@ -1,75 +1,67 @@
 <script setup lang="ts">
-useSeoPage('Short links. Serious results.', 'Create branded short links, manage destinations, generate QR codes, and understand every click.', '/')
-
-const capabilities = [
-  { title: 'URL Shortener', copy: 'Create memorable links for every destination and keep them easy to manage.', view: 'create' as const },
-  { title: 'QR Codes', copy: 'Connect print and digital touchpoints with a QR code for your link.', view: 'qr' as const },
-  { title: 'Analytics', copy: 'See click trends, visitors, referrers, and devices in one clear view.', view: 'analytics' as const },
-]
-const stories = [
-  { eyebrow: 'Short links that work', title: 'Create links that are easy to share and remember.', description: 'Turn a long destination into a concise 247URL link. Give managed links a unique alias, then keep them organized as your campaign grows.', points: ['Create a short link in seconds.', 'Choose a custom alias for a managed link.', 'Update its destination without replacing the short URL.'], view: 'links' as const },
-  { eyebrow: 'QR codes', title: 'Connect campaigns wherever people find you.', description: 'Take a link beyond the screen. A QR code gives people a simple route from a sign, flyer, or event to your destination.', points: ['Display a QR code from your dashboard.', 'Share the same destination across channels.', 'Keep the short link under your control.'], view: 'qr' as const },
-  { eyebrow: 'Clear analytics', title: 'Understand what happens after every click.', description: 'See how your links perform over time and explore the traffic sources and devices behind each visit.', points: ['Review click and approximate visitor trends.', 'Explore referrers, devices, browsers, and optional country data.', 'Compare 7, 30, and 90 day views.'], view: 'analytics' as const },
-]
-const useCases = [
-  { category: 'Marketing', title: 'Keep campaigns connected.', copy: 'Use short links to share campaigns and follow their click trends.', path: '247.bd/launch', icon: '↗', tint: 'bg-[#f0edff]' },
-  { category: 'Social media', title: 'Make every profile link count.', copy: 'Share concise destinations across posts, bios, and messages.', path: '247.bd/social', icon: '◎', tint: 'bg-[#eaf2fc]' },
-  { category: 'E-commerce', title: 'Send shoppers to the right page.', copy: 'Create a memorable route to a product or collection.', path: '247.bd/product', icon: '▣', tint: 'bg-[#EDE9FE]' },
-  { category: 'Events', title: 'Connect print and digital.', copy: 'Pair an event link with a QR code people can scan.', path: '247.bd/event', icon: '▦', tint: 'bg-[#eaf6ef]' },
-  { category: 'Creators', title: 'Make new content easy to find.', copy: 'Give your audience a short route to your latest destination.', path: '247.bd/creator', icon: '✦', tint: 'bg-[#F1EFFF]' },
-  { category: 'Businesses', title: 'Stay in control of links.', copy: 'Manage destinations, expiration dates, and link status.', path: '247.bd/business', icon: '⌁', tint: 'bg-[#eff1f6]' },
-]
-const values = [
-  ['↗', 'Fast redirects', 'A short route to the destination you choose.'],
-  ['⌁', 'Clear analytics', 'Trends and traffic sources for managed links.'],
-  ['✎', 'Editable links', 'Change a destination without changing its short URL.'],
-  ['◉', 'Privacy-conscious tracking', 'Approximate unique counts without storing raw IP addresses.'],
-]
-const benefits = [
-  ['Create with confidence', 'Start with a validated destination and a short URL that is ready to share.'],
-  ['Learn what works', 'Find clicks, referrers, devices, and trends in one focused workspace.'],
-  ['Keep links useful', 'Edit, expire, or disable managed links as your plans change.'],
-]
+useSeoPage('Your world. One link.', 'Bring your links, content and socials together with a personal 247URL bio page. Share it anywhere and see what connects.', '/')
+const theme = ref(0), handle = ref('')
+async function startPage() { await navigateTo({path:'/dashboard/bio',query:handle.value?{username:handle.value}:{}}) }
+const themes = ['#e9c4f3', '#d9efb5', '#f6b49b']
 const faqs = [
-  ['What is a URL shortener?', 'A URL shortener creates a compact link that redirects to a longer destination URL.'],
-  ['How does 247URL work?', 'Paste an HTTP or HTTPS destination and 247URL creates a short URL. An account lets you manage your links.'],
-  ['Can I customize my short links?', 'Yes. Managed links support unique custom aliases using letters, numbers, hyphens, and underscores.'],
-  ['Can I track clicks?', 'Yes. Managed links include click trends and breakdowns for referrers, devices, browsers, and more.'],
-  ['Can I generate QR codes?', 'Yes. You can display a QR code for a short link in the dashboard.'],
-  ['Can I edit a destination?', 'Yes. You can update the destination of a managed link while keeping its short URL.'],
-  ['Can I use 247URL without an account?', 'The quick form supports anonymous link creation when the operator enables it. An account is needed to manage links.'],
-  ['Do short links expire?', 'Links do not expire by default. Managed links can be given an expiration date or disabled.'],
+  ['What is a 247URL bio page?', 'It is a personal page for your links, social profiles and content. Share your 247.bd/@username address so people can find everything you want to share in one place.'],
+  ['Can I make it look like me?', 'Yes. Add your name, bio and avatar, arrange your links, and choose a theme. Preview your page before publishing it.'],
+  ['Where can I share my page?', 'Add your page URL to your Instagram, TikTok or other social bio, your email signature, or your business card. You can also download a QR code from the editor.'],
+  ['Can I see which links people click?', 'Your bio insights show page views, link clicks and approximate visitor trends. Automated previews are excluded where detected.'],
+  ['Can I still shorten a regular link?', 'Absolutely. Create short links from the quick form below, or use your dashboard to manage destinations and view their analytics.'],
+  ['How do I publish my page?', 'Create an account, verify your email, and open Bio Page in your dashboard. Claim a username, add your content, and publish when you are ready.'],
 ]
-const openFaq = ref<number | null>(0)
 </script>
 
 <template>
-  <div class="bg-[#F8F9FF]">
-    <section class="bg-[#102b46] text-white"><div class="marketing-container pb-44 pt-20 text-center md:pb-52 md:pt-24 lg:pt-28">
-      <p class="text-xs font-bold uppercase tracking-[.18em] text-[#A5B4FC]">The 247URL link platform</p>
-      <h1 class="mx-auto mt-5 max-w-[930px] text-[clamp(2.7rem,6.3vw,5rem)] font-bold leading-[1.04] tracking-[-.055em]">Short links.<br><span class="text-[#A5B4FC]">Serious results.</span></h1>
-      <p class="mx-auto mt-6 max-w-[720px] text-base leading-7 text-slate-200 md:text-lg">Create branded short links, manage destinations, generate QR codes, and understand every click — all from one simple workspace.</p>
-      <div class="mt-8 flex flex-wrap justify-center gap-3"><NuxtLink to="/register" class="inline-flex h-11 items-center rounded-md bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-dark">Get started free <span class="ml-2" aria-hidden="true">→</span></NuxtLink><NuxtLink to="/features" class="inline-flex h-11 items-center rounded-md border border-white/40 px-6 text-sm font-semibold text-white transition hover:bg-white/10">Explore features</NuxtLink></div>
-      <div class="mx-auto mt-10 w-full max-w-[900px] rounded-2xl border border-white/15 bg-white/5 p-2 text-left sm:p-3"><UrlShortenerForm landing /></div>
-    </div></section>
+  <div class="creator-home">
+    <section class="creator-hero">
+      <div class="creator-wrap hero-grid">
+        <div class="hero-copy">
+          <p class="creator-eyebrow">YOUR LINKS. YOUR PEOPLE. YOUR SPACE.</p>
+          <h1>A link in bio.<br>A world of<br><span class="hero-word">you.</span></h1>
+          <p class="hero-description">Everything you create, love and share — together in one beautiful bio page. Make it yours. Put it everywhere.</p>
+          <form class="hero-claim-form" @submit.prevent="startPage"><label><span>247.bd/@</span><input v-model="handle" aria-label="Your username" placeholder="yourname" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,28}[A-Za-z0-9]" title="Use 3–30 letters, numbers, underscores or hyphens" /></label><button type="submit" class="creator-button plum-button">Get started free <span aria-hidden="true">↗</span></button></form><a href="#possibilities" class="hero-text-link">Explore the possibilities ↓</a>
+          <p class="hero-small">Your next chapter starts at <strong>247.bd/@you</strong></p>
+        </div>
+        <div class="hero-art" aria-label="Illustrative creator bio page">
+          <span class="orbit orbit-one" aria-hidden="true"/><span class="orbit orbit-two" aria-hidden="true"/>
+          <div class="floating-label label-top"><span class="label-spark" aria-hidden="true">✳</span> A little more you.</div>
+          <div class="creator-phone" :style="{ backgroundColor: themes[theme] }">
+            <div class="phone-top"><span>9:41</span><span aria-hidden="true">● ▰</span></div>
+            <img src="/images/creator-portrait.webp" alt="Illustrative creator portrait" class="phone-portrait" width="650" height="850" fetchpriority="high">
+            <div class="phone-content"><p class="phone-handle">@maya-creates</p><p class="phone-bio">Making things. Finding joy. ✷</p><div class="phone-socials" aria-hidden="true">◎ &nbsp; ▶ &nbsp; ♫ &nbsp; ↗</div><div class="demo-link"><span>✳</span> A little about me <span>↗</span></div><div class="demo-link"><span>♫</span> My latest playlist <span>↗</span></div><div class="demo-link"><span>↗</span> Let’s work together <span>↗</span></div><span class="phone-brand"><BrandImage size="sm" /></span></div>
+          </div>
+          <div class="floating-url"><span aria-hidden="true">↗</span> 247.bd/@maya-creates</div>
+          <div class="theme-picker"><span>Make it your vibe</span><div><button v-for="(color, i) in themes" :key="color" type="button" :aria-label="`Preview ${['lilac', 'sage', 'peach'][i]} theme`" :aria-pressed="theme === i" :style="{ backgroundColor: color }" @click="theme = i"><span v-if="theme === i" aria-hidden="true">✓</span></button></div></div>
+          <span class="art-star" aria-hidden="true">✳</span><p class="demo-caption">Example profile · try a color</p>
+        </div>
+      </div>
+      <div class="creator-ticker" aria-label="Made for creators, small businesses, artists and you"><span>Creators</span><i>✳</i><span>Small businesses</span><i>✳</i><span>Artists</span><i>✳</i><span>Big ideas</span><i>✳</i><span>You.</span></div>
+    </section>
 
-    <section class="marketing-container relative z-10 -mt-32 md:-mt-40" aria-label="247URL dashboard preview"><div class="mx-auto w-full max-w-[1080px]"><HomeProductPreview view="links" /></div></section>
-    <section class="marketing-container py-14 text-center md:py-16"><p class="text-xs font-bold uppercase tracking-[.15em] text-text-muted">Powering smarter link experiences</p><div class="mt-5 flex flex-wrap justify-center gap-x-9 gap-y-3 text-sm font-semibold text-[#6e7b8c] md:text-base"><span>Short links</span><span>QR sharing</span><span>Click insights</span><span>Destination control</span></div></section>
+    <section id="possibilities" class="creator-section create-section">
+      <div class="creator-wrap story-grid">
+        <div class="build-art" aria-label="Example of a customizable bio page">
+          <div class="mini-editor"><div class="editor-heading"><span class="editor-mark">↗</span><strong>Your page, your way</strong><span class="editor-dots">•••</span></div><div class="editor-profile"><img src="/images/creator-portrait.webp" alt="" width="48" height="48" loading="lazy"><div><strong>Maya Creates</strong><span>247.bd/@maya-creates</span></div><span class="editor-check">✓</span></div><div v-for="(link, i) in ['My creative corner', 'Listen to my playlist', 'Say hello']" :key="link" class="editor-row"><span class="drag-mark" aria-hidden="true">⠿</span><span class="editor-link-icon" :class="`icon-${i}`">{{ ['↗', '♫', '✉'][i] }}</span><strong>{{ link }}</strong><span class="editor-toggle"/></div><div class="editor-add">+ &nbsp; Your next idea goes here</div></div>
+          <div class="style-chip"><span aria-hidden="true">✦</span> A style for every side of you.</div>
+          <span class="build-star" aria-hidden="true">✳</span>
+        </div>
+        <div class="story-copy"><p class="creator-eyebrow">LESS SETUP. MORE SELF-EXPRESSION.</p><h2>A page that<br>feels like <em>you.</em></h2><p>Pick a theme. Add your favorite links. Bring your personality. Go from a blank page to your own corner of the internet in minutes.</p><NuxtLink to="/dashboard/bio" class="creator-button plum-button">Make it yours <span aria-hidden="true">↗</span></NuxtLink></div>
+      </div>
+    </section>
 
-    <section class="bg-[#F5F6FF]"><div class="marketing-container py-20 text-center md:py-24 lg:py-28"><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">The platform</p><h2 class="mx-auto mt-4 max-w-[820px] text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">Everything you need to make every link work harder.</h2><p class="mx-auto mt-5 max-w-[690px] text-base leading-7 text-text-secondary md:text-lg">Create, share, measure, and manage from one focused workspace.</p><div class="mt-12 grid gap-6 text-left md:grid-cols-2 lg:grid-cols-3"><article v-for="item in capabilities" :key="item.title" class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#DCDDFC] bg-white transition hover:-translate-y-1 hover:shadow-lg"><div class="flex-1 bg-[#EDEBFF] p-4"><HomeProductPreview :view="item.view" compact /></div><div class="flex items-start justify-between gap-4 border-t border-[#DCDDFC] p-6"><div><h3 class="text-2xl font-bold tracking-[-.03em]">{{ item.title }}</h3><p class="mt-2 text-sm leading-6 text-text-secondary">{{ item.copy }}</p></div><span class="text-2xl text-brand" aria-hidden="true">↗</span></div></article></div></div></section>
+    <section class="creator-section share-section">
+      <div class="creator-wrap story-grid"><div class="story-copy"><p class="creator-eyebrow">ONE LINK. EVERYWHERE YOU ARE.</p><h2>Small link.<br>Big possibilities.</h2><p>Your social bio, your next event, the back of a business card. Wherever people find you, help them find everything else.</p><NuxtLink to="/dashboard/bio" class="creator-button lime-button">Find your people <span aria-hidden="true">↗</span></NuxtLink></div><div class="share-art" aria-label="Example bio page sharing options"><div class="share-profile"><img src="/images/creator-plants.webp" alt="Green plants in a sunlit creative space" width="650" height="550" loading="lazy"><div><span>THE EVERYDAY STUDIO</span><strong>Room to grow.</strong><span>Plants, projects & little joys.</span></div></div><div class="qr-card"><img src="/images/247bd-home-qr.svg" width="112" height="112" alt="Scan to visit 247.bd" loading="lazy"><span>Scan. Meet 247URL.</span></div><div class="share-url">247.bd/@everyday-studio <span aria-hidden="true">↗</span></div><span class="share-asterisk" aria-hidden="true">✳</span><span class="share-caption">Illustrative profile</span></div></div>
+    </section>
 
-    <HomeFeatureStory v-for="(story, i) in stories" :key="story.eyebrow" v-bind="story" :reverse="i === 1" />
+    <section class="creator-section insights-section"><div class="creator-wrap story-grid"><div class="insights-art"><div class="insights-card"><div class="insights-heading"><span>YOUR BIO INSIGHTS</span><span>Last 7 days ↙</span></div><div class="insights-numbers"><div><span>Page views</span><strong>2,486</strong></div><div><span>Link clicks</span><strong>1,204</strong></div></div><svg class="insights-chart" viewBox="0 0 420 150" role="img" aria-label="Illustrative chart showing increasing engagement"><path d="M0 130H420M0 80H420M0 30H420" stroke="#e8e4db" stroke-dasharray="4 5"/><path d="M0 138L42 118L84 125L126 74L168 92L210 65L252 79L294 32L336 49L378 16L420 22" fill="none" stroke="#335b3c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="378" cy="16" r="7" fill="#d5ee94" stroke="#335b3c" stroke-width="3"/></svg><div class="chart-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="insights-link"><span>↗ &nbsp; My latest project</span><strong>482 clicks</strong></div><p>Illustrative analytics · demo data</p></div><span class="insights-note">More insight.<br>More connection.</span></div><div class="story-copy"><p class="creator-eyebrow">GET TO KNOW YOUR AUDIENCE.</p><h2>See what<br>clicks.</h2><p>Discover what brings people to your page and which links they love. Use views, clicks and visitor trends to decide what to share next.</p><NuxtLink to="/dashboard/bio-insights" class="creator-button plum-button">Explore your insights <span aria-hidden="true">↗</span></NuxtLink></div></div></section>
 
-    <section class="bg-[#F5F6FF]"><div class="marketing-container py-20 text-center md:py-24 lg:py-28"><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">One focused workspace</p><h2 class="mx-auto mt-4 max-w-[850px] text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">Manage every link from one focused workspace.</h2><p class="mx-auto mt-5 max-w-[670px] text-base leading-7 text-text-secondary md:text-lg">Create, manage, and analyze every link from one place.</p><div class="mx-auto mt-12 w-full max-w-[1100px] text-left"><HomeProductPreview view="links" /></div><NuxtLink to="/register" class="btn-primary btn-lg mt-9">Get started for free <span aria-hidden="true">→</span></NuxtLink></div></section>
+    <section class="creator-gallery"><div class="creator-wrap"><p class="creator-eyebrow">MANY SIDES. ONE YOU.</p><h2>Whatever you’re into,<br>bring it all together.</h2><div class="gallery-grid"><article class="gallery-tile music-tile"><img src="/images/creator-music.webp" alt="A microphone ready for the next performance" width="650" height="700" loading="lazy"><div><span>FOR THE NEXT BIG THING</span><h3>Your sound.<br>Your stage.</h3></div></article><article class="gallery-tile creative-tile"><span class="tile-flower" aria-hidden="true">✳</span><div><span>FOR YOUR CREATIVE SIDE</span><h3>Made by you.<br>Shared with everyone.</h3></div></article><article class="gallery-tile plant-tile"><img src="/images/creator-plants.webp" alt="A collection of houseplants" width="650" height="550" loading="lazy"><div><span>FOR THAT THING YOU LOVE</span><h3>Let your<br>ideas grow.</h3></div></article></div><NuxtLink to="/dashboard/bio" class="creator-button plum-button">Create your own space <span aria-hidden="true">↗</span></NuxtLink></div></section>
 
-    <section class="bg-white"><div class="marketing-container py-20 md:py-24 lg:py-28"><div class="text-center"><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Made for sharing</p><h2 class="mt-4 text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">Built for every kind of campaign.</h2><p class="mx-auto mt-5 max-w-[680px] text-base leading-7 text-text-secondary md:text-lg">A clear link can take people from any channel to the right destination.</p></div><div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"><article v-for="item in useCases" :key="item.category" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#DCDDFC] bg-white"><div class="p-7"><p class="text-xs font-bold uppercase tracking-[.13em] text-brand">{{ item.category }}</p><h3 class="mt-4 text-2xl font-bold tracking-[-.03em]">{{ item.title }}</h3><p class="mt-3 text-sm leading-6 text-text-secondary md:text-base">{{ item.copy }}</p></div><div class="mt-auto flex min-h-[118px] items-center justify-between gap-4 px-7" :class="item.tint"><span class="min-w-0 truncate rounded-lg border border-[#DCDDFC] bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm">{{ item.path }}</span><span class="text-5xl text-brand/40" aria-hidden="true">{{ item.icon }}</span></div></article></div></div></section>
+    <section id="short-links" class="short-links-section"><div class="creator-wrap"><div class="short-links-heading"><div><p class="creator-eyebrow">A LITTLE SHORTER. A LOT EASIER.</p><h2>Long URL?<br>Let’s keep it short.</h2></div><p>Your bio page is just the beginning. Turn any destination into a short, shareable 247URL link.</p></div><div class="home-shortener"><UrlShortenerForm landing /></div></div></section>
 
-    <section class="bg-[#F5F6FF]"><div class="marketing-container py-20 text-center md:py-24"><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Product value</p><h2 class="mt-4 text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">A stronger way to work with links.</h2><div class="mt-11 grid gap-5 text-left sm:grid-cols-2 xl:grid-cols-4"><article v-for="item in values" :key="item[1]" class="rounded-2xl border border-[#DCDDFC] bg-white p-6"><span class="grid size-11 place-items-center rounded-lg bg-brand-light text-2xl text-brand" aria-hidden="true">{{ item[0] }}</span><h3 class="mt-6 text-xl font-bold">{{ item[1] }}</h3><p class="mt-3 text-sm leading-6 text-text-secondary">{{ item[2] }}</p></article></div></div></section>
-
-    <section class="bg-white"><div class="marketing-container py-20 text-center md:py-24"><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Why 247URL</p><h2 class="mx-auto mt-4 max-w-[830px] text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">Useful from the first share to the next campaign.</h2><div class="mt-11 grid gap-6 text-left md:grid-cols-3"><article v-for="item in benefits" :key="item[0]" class="border-t-[3px] border-brand bg-[#F8F7FF] px-6 py-7"><span class="text-2xl text-brand" aria-hidden="true">✦</span><h3 class="mt-5 text-2xl font-bold tracking-[-.03em]">{{ item[0] }}</h3><p class="mt-3 text-sm leading-6 text-text-secondary md:text-base">{{ item[1] }}</p></article></div></div></section>
-
-    <section class="border-t border-[#DCDDFC] bg-[#F8F9FF]"><div class="marketing-container grid gap-12 py-20 md:py-24 lg:grid-cols-[.8fr_1.2fr] lg:gap-20"><div><p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Good to know</p><h2 class="mt-4 text-[clamp(2.1rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-.045em]">Frequently asked questions.</h2><p class="mt-5 text-base leading-7 text-text-secondary">Need a hand? <NuxtLink to="/contact" class="font-semibold text-brand hover:underline">Contact the team.</NuxtLink></p></div><div class="divide-y divide-[#DCDDFC] border-y border-[#DCDDFC]"><div v-for="(item, i) in faqs" :key="item[0]"><h3><button type="button" class="flex w-full items-center justify-between gap-5 py-5 text-left text-base font-semibold" :aria-expanded="openFaq === i" :aria-controls="`home-faq-${i}`" @click="openFaq = openFaq === i ? null : i"><span>{{ item[0] }}</span><span class="text-xl font-normal text-brand" aria-hidden="true">{{ openFaq === i ? '−' : '+' }}</span></button></h3><p v-show="openFaq === i" :id="`home-faq-${i}`" class="pb-5 text-sm leading-7 text-text-secondary md:text-base">{{ item[1] }}</p></div></div></div></section>
-
-    <section class="bg-[#102b46] text-white"><div class="marketing-container py-20 text-center md:py-24"><p class="text-xs font-bold uppercase tracking-[.18em] text-[#A5B4FC]">Your next link starts here</p><h2 class="mt-4 text-[clamp(2.2rem,4.8vw,4rem)] font-bold leading-[1.06] tracking-[-.05em] text-[#A5B4FC]">More than a link shortener.</h2><p class="mx-auto mt-5 max-w-[690px] text-base leading-7 text-slate-200 md:text-lg">Create, manage, measure, and improve every link from one simple workspace.</p><NuxtLink to="/register" class="mt-7 inline-flex h-11 items-center rounded-md border border-white/50 px-6 text-sm font-semibold text-white transition hover:bg-white/10">Get started for free <span class="ml-2" aria-hidden="true">→</span></NuxtLink><div class="mx-auto mt-12 w-full max-w-[1040px] text-left"><HomeProductPreview view="create" /></div></div></section>
+    <section class="creator-faq"><div class="creator-wrap"><p class="creator-eyebrow">GOOD TO KNOW</p><h2>A few things<br>you might be wondering.</h2><div class="faq-list"><details v-for="item in faqs" :key="item[0]"><summary>{{ item[0] }}<span aria-hidden="true">+</span></summary><p>{{ item[1] }}</p></details></div><p class="faq-help">Still curious? <NuxtLink to="/contact">Let’s talk.</NuxtLink></p></div></section>
+    <section class="creator-final"><div class="creator-wrap"><span class="final-spark" aria-hidden="true">✳</span><p class="creator-eyebrow">IT STARTS WITH ONE LINK.</p><h2>Make room<br>for all of <em>you.</em></h2><NuxtLink to="/dashboard/bio" class="creator-button pink-button">Get started with 247URL <span aria-hidden="true">↗</span></NuxtLink><p>Bio pages. Short links. New possibilities.</p></div></section>
   </div>
 </template>

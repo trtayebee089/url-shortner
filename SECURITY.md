@@ -34,3 +34,17 @@ The public abuse endpoint accepts a short code, categorized reason, optional ema
 ## Supported disclosure
 
 Do not include secrets or live exploit payloads in public issues. Send reports to the production security contact configured by the operator.
+
+## Link-in-Bio controls
+
+Bio owner operations retain existing Sanctum, verification, active-account and account-management ability boundaries, with a separate ownership policy. Username normalization is database-generated and uniquely indexed. Draft concurrency checks reject stale writes. Only validated, immutable published revisions are returned publicly; hidden actions and private fields are omitted.
+
+Only server-resolved published visible actions may redirect. Existing HTTP/HTTPS syntax/blocklist rules apply, no arbitrary destination parameter is accepted, and no external metadata/URL fetching is introduced. Documents have fixed schema/types, strict sizes and escaped text; custom executable content is unsupported. Avatars require valid bounded raster images and are decoded/re-encoded under random names; arbitrary uploaded paths cannot be placed in documents. Branded OG generation only reads constrained UUID assets from the configured API origin.
+
+Visitor identifiers use a dedicated bio analytics secret before queue dispatch. Unique event IDs make retries idempotent. Named public/write throttles, duplicate bio-report suppression, staff permission checks and moderation audit logs cover the new surfaces. Publication/account state is checked before serving cached content and before every outbound action, so moderation cannot be bypassed by a warm payload cache. Analytics dispatch failures never block navigation.
+
+See [BIO_PAGE.md](BIO_PAGE.md) for retention, persistent private-disk storage, feature withdrawal and deployment checks. The beta defaults to disabled. Existing frontend dependency advisories are recorded in `docs/bio-dependency-audit.json`; the new Satori dependency uses a scoped patched fflate 0.7.x override rather than its vulnerable upstream pin.
+
+## Dependency review, 3 November 2026
+
+See [the dependency security review](docs/DEPENDENCY-SECURITY-REVIEW-2026-11-03.md) for deployed fixes, audit outputs and the remaining unpatched low-severity build-only advisory. Production Composer audit is clean; no moderate/high/critical npm findings remain. This does not claim zero security risk or a third-party penetration test.

@@ -1,11 +1,11 @@
 # 247URL
 
-Production-oriented URL shortening SaaS foundation built with Nuxt 3, Vue 3, TypeScript, Tailwind CSS, Laravel 12, Sanctum, MySQL 8, and Redis.
+Production-oriented URL shortening SaaS foundation built with Nuxt 4, Vue 3, TypeScript, Tailwind CSS, Laravel 12, Sanctum, MySQL 8, and Redis.
 
 ## Requirements
 
 - Docker 24+ and Docker Compose v2 (recommended), or
-- PHP 8.3+, Composer 2, MySQL 8, Redis 7, Node.js 22.22+, and npm 10+
+- PHP 8.4+, Composer 2, MySQL 8, Redis 7, Node.js 22.22.3+ (or 24.15+), and npm 10+
 
 ## Repository
 
@@ -99,13 +99,23 @@ Run one request after clearing `short-link:TestCode` to observe a cache miss, th
 ## Production deployment
 
 1. **DNS and TLS:** point `example.com` and `api.example.com` to the server. Optionally point a separate short domain to the same redirect Nginx block. Issue certificates with Certbot or your managed edge and enable renewal.
-2. **Runtime:** install Nginx, PHP 8.3 FPM with `intl`, `pdo_mysql`, `pcntl`, `bcmath`, `opcache`, and XML extensions, MySQL 8, Redis 7, Node 22, Composer, and Supervisor or systemd.
+2. **Runtime:** install Nginx, PHP 8.4 FPM with `intl`, `pdo_mysql`, `pcntl`, `bcmath`, `opcache`, and XML extensions, MySQL 8, Redis 7, Node 22, Composer, and Supervisor or systemd.
 3. **Release:** deploy to a versioned release directory, run `composer install --no-dev --classmap-authoritative`, `npm ci`, and `npm run build`. Symlink only `backend/storage` and environment files as shared state.
 4. **Laravel:** set `APP_ENV=production`, `APP_DEBUG=false`, production URLs, MySQL with binary short-code collation, Redis cache/queue, real SMTP, exact CORS origins, a dedicated analytics hash key, trusted proxies/geo policy, secure sessions, retention, rate limits, and reserved aliases. Run `php artisan migrate --force`, then `php artisan config:cache`, `route:cache`, and `view:cache`.
 5. **Nuxt:** run `.output/server/index.mjs` as a restricted systemd user with `NODE_ENV=production`, `HOST=127.0.0.1`, `PORT=3000`, `NUXT_API_BASE`, `NUXT_PUBLIC_API_BASE`, public site URL, and short domain. Restart it atomically after each release.
 6. **Nginx:** adapt `deploy/nginx/production.conf.example`. Exact public routes go to Nuxt; a constrained single-segment code route goes directly to Laravel; API traffic uses the API virtual host. Replace domains and PHP socket paths.
 7. **Workers:** run at least one `php artisan queue:work redis --queue=default,analytics --sleep=1 --tries=3 --timeout=60` process under Supervisor/systemd. Use `php artisan queue:restart` during deploys. Add one cron entry: `* * * * * cd /var/www/247url/backend && php artisan schedule:run >> /dev/null 2>&1`.
 8. **Operations:** make `storage` and `bootstrap/cache` writable by the PHP user, configure log rotation, monitor `/up`, queue failures and latency, back up MySQL, test restores, and deploy Sentry/OpenTelemetry only when configured. Telescope should remain development-only.
+
+### Hostinger database-queue deployment
+
+On Hostinger hosting where `QUEUE_CONNECTION=database`, redirect requests put `RecordLinkClick` jobs on the `analytics` queue. The `jobs` table alone does not process them. Configure one account cron job, every minute, to drain that queue using the PHP CLI and the deployed Laravel root (the parent of `public`):
+
+```text
+* * * * * cd /home/u246888667/domains/247.bd/public_html/api && /usr/bin/php artisan queue:work database --queue=analytics,default --stop-when-empty --max-time=50 --timeout=45 --tries=3
+```
+
+Keep `--timeout` below the database queue's `DB_QUEUE_RETRY_AFTER` (90 seconds by default). The worker command must run on the API host; the Nuxt frontend cannot process Laravel jobs. Check the cron's last output and the `jobs`, `failed_jobs`, `link_clicks`, `link_daily_stats`, and `links.clicks_count` tables after its first run. A successful redirect with growing `jobs` and zero `attempts` means no worker is consuming the queue. If a persistent worker becomes available, replace this cron with a supervised `queue:work database --queue=analytics,default` process rather than running both. Run Laravel's `schedule:run` separately for expiration and analytics pruning; it does not itself consume click jobs.
 
 Never run seeders in production unless their exact effect has been reviewed. Back up before schema changes and use maintenance mode for non-compatible migrations.
 
@@ -120,3 +130,13 @@ Required manual production values include `APP_KEY`, `APP_URL`, `FRONTEND_URL`, 
 - Anonymous shortening, location storage, domains, limits, aliases, retention, and code length are environment-driven.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [API.md](API.md), and [SECURITY.md](SECURITY.md) for implementation detail.
+
+## Link-in-Bio free beta
+
+The local implementation adds one published profile at `/@username` per verified active account, with drafts, an editor/preview, themes, QR sharing, separate analytics and staff moderation. Enable through the server-side `BIO_PAGES_ENABLED` flag after configuration and migrations; it defaults to false. The shortener and existing billing remain independent.
+
+See [BIO_PAGE.md](BIO_PAGE.md) for schema/API/setup/storage/queue/deployment details, and [the delivery report](docs/BIO-DELIVERY-REPORT.md) for measured test results and remaining release checks. `support@247.bd` is the shared support/abuse inbox confirmed by the owner.
+
+Run the built-app browser suite with `cd frontend`, `npm run build`, `npx playwright install chromium`, then `npm run test:bio:e2e`. It uses isolated temporary SQLite/database queues on ports 3017/8017/8018. No real .env or production data is used. Preserve Laravel storage across releases; Compose mounts a named backend-storage volume. Native OG rendering dependencies must be installed/built on the target OS.
+
+Current release verification: [Release readiness — 3 November 2026](docs/RELEASE-READINESS-2026-11-03.md).

@@ -1,0 +1,18 @@
+{
+  "auth-User.php": {
+    "target": "app/Models/User.php",
+    "hash": "4c7608cea08ef73edefe0855b339b1dbde19533294732ff02fb04015652c3100"
+  },
+  "auth-VerifyEmail.php": {
+    "target": "app/Notifications/VerifyEmail.php",
+    "hash": "2ce387e049fec544374dc04f0ed74673817925b1d5185d474ff4cfe08ef758eb"
+  },
+  "auth-AuthController.php": {
+    "target": "app/Http/Controllers/Api/V1/AuthController.php",
+    "hash": "902b89b3afe68db8b2b0ab452d04b46523ffdd39f6cfffb60cb5da826d449039"
+  },
+  "auth-mail.php": {
+    "target": "config/mail.php",
+    "hash": "7ce2b8f24523fd1f55cb0132d074b639fa6a0fa674a1a4612a2b4b2c29ce91dd"
+  }
+}
