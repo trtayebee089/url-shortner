@@ -12,6 +12,8 @@ use App\Services\RolePermissions;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -37,6 +39,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pages shown on customers' own domains call this API from the browser, so those origins are allowed too.
+        try {
+            $origins = Cache::remember('bio-domain-origins', 300, fn () => Schema::hasTable('bio_domains') ? DB::table('bio_domains')->where('status', 'active')->pluck('domain')->map(fn ($domain) => 'https://'.$domain)->all() : []);
+            config(['cors.allowed_origins' => array_values(array_unique([...config('cors.allowed_origins', []), ...$origins]))]);
+        } catch (\Throwable) {
+            // The database is not reachable yet (first install, or a console command without it).
+        }
         Queue::before(function () {
             app(PlatformSettings::class)->applyRuntime();
         });
@@ -54,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('shortener.frontend_url'), '/').'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset()));
 
         RateLimiter::for('bio-username', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('bio-subscribe', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('bio-view', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
         RateLimiter::for('bio-outbound', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
         RateLimiter::for('bio-write', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));

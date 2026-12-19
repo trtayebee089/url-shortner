@@ -59,7 +59,9 @@ class StripeBillingService
         abort_unless($this->enabled(), 503, 'Online payments are not enabled yet. Contact us to arrange a plan.');
         $price = $interval === 'month' ? $plan->stripe_monthly_price_id : $plan->stripe_yearly_price_id;
         abort_unless($plan->is_active && $plan->is_public && filled($price), 422, 'This plan is not available for online checkout.');
-        abort_if(app(BillingService::class)->current($user) !== null, 422, 'You already have a subscription. Use Manage billing or contact support.');
+        $billing = app(BillingService::class);
+        $renewing = $billing->renewable($user);
+        abort_if(! $renewing && $billing->current($user) !== null, 422, 'You already have a subscription. Use Manage billing or contact support.');
         if (! $user->stripe_customer_id) {
             $customer = $this->api('post', 'customers', ['email' => $user->email, 'name' => $user->name, 'metadata' => ['user_id' => $user->id]], '247url-customer-'.$user->id);
             $user->forceFill(['stripe_customer_id' => $customer['id']])->save();
@@ -82,7 +84,8 @@ class StripeBillingService
         $session = $this->api('post', 'checkout/sessions', [
             'mode' => 'subscription', 'customer' => $user->stripe_customer_id, 'client_reference_id' => (string) $user->id,
             'line_items' => [['price' => $price, 'quantity' => 1]],
-            'subscription_data' => ['metadata' => ['user_id' => $user->id, 'plan_id' => $plan->id]],
+            // A renewal is billed from the end of the period already paid for. Stripe needs that date to be at least two days away.
+            'subscription_data' => ['metadata' => ['user_id' => $user->id, 'plan_id' => $plan->id]] + ($renewing && $renewing->ends_at->gt(now()->addHours(49)) ? ['trial_end' => $renewing->ends_at->getTimestamp()] : []),
             'success_url' => $frontend.'/dashboard/billing?checkout=success', 'cancel_url' => $frontend.'/dashboard/billing?checkout=cancelled',
             'expires_at' => strtotime($pending->expires_at),
         ], $pending->request_key);

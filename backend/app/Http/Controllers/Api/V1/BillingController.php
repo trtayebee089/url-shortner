@@ -32,6 +32,7 @@ class BillingController extends Controller
             'plan' => $billing->plan($user), 'subscription' => $billing->current($user)?->makeHidden(['notes']),
             'history' => Subscription::where('user_id', $user->id)->with('plan')->latest('id')->limit(30)->get()->makeHidden(['notes']),
             'payments' => ManualPayment::whereHas('subscription', fn ($q) => $q->where('user_id', $user->id))->latest('id')->limit(30)->get()->makeHidden(['notes', 'recorded_by']),
+            'renewal_available' => $stripe->enabled() && $billing->renewable($user) !== null,
             'links_used' => $user->links()->count(), 'stripe_enabled' => $stripe->enabled(), 'portal_available' => $stripe->enabled() && filled($user->stripe_customer_id),
         ]]);
     }

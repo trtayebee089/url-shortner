@@ -99,6 +99,8 @@ class ApiSurfaceTest extends TestCase
     public function test_api_tokens_are_listed_without_secrets_and_cannot_be_revoked_cross_user(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
+        // The developer API is a paid-plan feature.
+        \App\Models\Subscription::create(['user_id' => $user->id, 'plan_id' => \App\Models\Plan::where('slug', 'pro')->value('id'), 'status' => 'active', 'interval' => 'month', 'amount' => 900, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth()]);
         Sanctum::actingAs($user, ['*']);
 
         $created = $this->postJson('/api/v1/api-tokens', ['name' => 'Automation', 'expires_in_days' => 30])

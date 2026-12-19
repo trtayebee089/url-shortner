@@ -14,4 +14,6 @@ Schedule::command('queue:prune-failed --hours=168')->weekly()->withoutOverlappin
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('queue:monitor '.config('queue.default').':analytics --max=1000')->everyMinute()->withoutOverlapping();
 
+// Runs twice so a morning delivery failure is retried the same day; each reminder is only ever sent once.
+Schedule::command('billing:send-renewal-reminders')->twiceDailyAt(9, 15)->timezone('Asia/Dhaka')->withoutOverlapping();
 Schedule::command('bio:prune')->dailyAt('02:45')->timezone('Asia/Dhaka')->withoutOverlapping();

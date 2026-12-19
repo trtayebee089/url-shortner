@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RenewalReminderMail;
 use App\Models\AdminAuditLog;
 use App\Models\Link;
 use App\Models\Plan;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -142,6 +144,159 @@ class BillingManagementTest extends TestCase
         $this->assertGreaterThanOrEqual(4, AdminAuditLog::count());
         $this->travel(40)->days();
         $this->assertSame('cancelled', Subscription::find($id)->effective_status);
+    }
+
+    public function test_customers_export_as_csv_and_excel_with_filters_permission_and_audit(): void
+    {
+        $customer = User::factory()->create();
+        Sanctum::actingAs($customer, ['*']);
+        $this->getJson('/api/v1/management/customers/export?format=csv')->assertForbidden();
+
+        $this->admin();
+        User::factory()->create(['name' => '=HYPERLINK("https://evil.test")', 'email' => 'formula@example.test']);
+        User::factory()->create(['name' => 'Suspended <Person> & Co', 'email' => 'held@example.test', 'status' => 'suspended']);
+        $this->getJson('/api/v1/management/customers/export?format=pdf')->assertUnprocessable();
+
+        $csv = $this->get('/api/v1/management/customers/export?format=csv')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString('attachment; filename="247bd-customers-', $csv->headers->get('Content-Disposition'));
+        $content = $csv->getContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBFID,Name,Email,Status,\"Email verified\",\"Short links\",Joined", $content);
+        $this->assertStringContainsString($customer->email, $content);
+        // A name that looks like a formula is exported as text.
+        $this->assertStringContainsString('"\'=HYPERLINK(""https://evil.test"")"', $content);
+        $this->assertSame(4, substr_count(trim($content), "\n") + 1);
+
+        $filtered = $this->get('/api/v1/management/customers/export?format=csv&status=suspended&search=held')->assertOk()->getContent();
+        $this->assertStringContainsString('held@example.test', $filtered);
+        $this->assertStringNotContainsString($customer->email, $filtered);
+
+        $xlsx = $this->get('/api/v1/management/customers/export?format=xlsx')->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $path = tempnam(sys_get_temp_dir(), 'test');
+        file_put_contents($path, $xlsx->getContent());
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertNotFalse($zip->getFromName('xl/workbook.xml'));
+        $zip->close();
+        unlink($path);
+        $this->assertNotFalse(simplexml_load_string($sheet));
+        $this->assertStringContainsString('Suspended &lt;Person&gt; &amp; Co', $sheet);
+        $this->assertStringContainsString('formula@example.test', $sheet);
+        $this->assertSame(4, substr_count($sheet, '<row>'));
+
+        $log = AdminAuditLog::where('action', 'customers.exported')->latest('id')->first();
+        $this->assertSame(3, AdminAuditLog::where('action', 'customers.exported')->count());
+        $this->assertSame(['format' => 'xlsx', 'rows' => 3, 'filters' => []], $log->changes);
+    }
+
+    public function test_renewal_reminders_go_once_on_the_set_days_to_subscriptions_that_will_lapse(): void
+    {
+        // Midday in Dhaka, so day counts do not depend on the server's time zone.
+        $this->travelTo('2027-01-10 06:00:00');
+        // The real array mailer is used: the command treats a cancelled send as a failure, which a fake cannot report.
+        $outbox = fn () => collect(Mail::mailer()->getSymfonyTransport()->messages())->map(fn ($sent) => $sent->getOriginalMessage());
+        $plan = Plan::where('slug', 'pro')->first();
+        $make = fn (int $daysLeft, array $extra = [], array $user = []) => Subscription::create($extra + [
+            'user_id' => User::factory()->create($user)->id, 'plan_id' => $plan->id, 'status' => 'active', 'interval' => 'year', 'amount' => 9000, 'currency' => 'USD',
+            'starts_at' => now()->addDays($daysLeft)->subYear(), 'ends_at' => now()->addDays($daysLeft),
+        ]);
+        $due = [];
+        foreach ([30, 14, 7, 3, 1] as $days) {
+            $due[$days] = $make($days);
+        }
+        $cancelling = $make(7, ['provider' => 'stripe', 'stripe_subscription_id' => 'sub_ending', 'cancel_at_period_end' => true]);
+        $make(6);
+        $make(7, ['provider' => 'stripe', 'stripe_subscription_id' => 'sub_auto']);
+        $make(7, [], ['status' => 'suspended']);
+        $make(7, ['status' => 'cancelled']);
+        $make(30, ['interval' => 'month', 'starts_at' => now()->subDay(), 'amount' => 900]);
+        $renewed = $make(3);
+        Subscription::create(['user_id' => $renewed->user_id, 'plan_id' => $plan->id, 'status' => 'active', 'interval' => 'year', 'amount' => 9000, 'currency' => 'USD', 'starts_at' => now(), 'ends_at' => now()->addYear()]);
+
+        $this->artisan('billing:send-renewal-reminders --dry-run')->assertSuccessful();
+        $this->assertCount(0, $outbox());
+        $this->artisan('billing:send-renewal-reminders')->expectsOutputToContain('sent: 6; failed: 0')->assertSuccessful();
+        $this->artisan('billing:send-renewal-reminders')->expectsOutputToContain('sent: 0; failed: 0')->assertSuccessful();
+
+        $this->assertCount(6, $outbox());
+        $find = fn (Subscription $subscription) => $outbox()->first(fn ($message) => $message->getTo()[0]->getAddress() === $subscription->user->email);
+        foreach ($due as $days => $subscription) {
+            $this->assertSame('Your 247.bd Pro plan expires '.($days === 1 ? 'tomorrow' : "in $days days"), $find($subscription)->getSubject());
+            $this->assertStringContainsString('Renew by email', $find($subscription)->getHtmlBody());
+        }
+        $this->assertStringContainsString('set to end on', $find($cancelling)->getHtmlBody());
+        $this->assertSame(6, DB::table('subscription_reminders')->count());
+        $this->assertSame(6, AdminAuditLog::where('action', 'subscription.reminder_sent')->count());
+
+        $mail = new RenewalReminderMail($due[1]->load(['user', 'plan']), 1, ['site' => '247.bd', 'support_email' => 'support@247.bd', 'billing_url' => 'https://247.bd/dashboard/billing?renew=1', 'free_plan' => 'Starter', 'online' => true, 'resume' => false]);
+        $mail->assertHasSubject('Your 247.bd Pro plan expires tomorrow');
+        $mail->assertSeeInHtml('Renew now');
+        $mail->assertSeeInHtml('https://247.bd/dashboard/billing?renew=1');
+        $mail->assertSeeInHtml('USD 90.00 / year');
+        $mail->assertSeeInHtml('11 January 2027');
+        $mail->assertSeeInText('support@247.bd');
+
+        // The next day brings no new reminder for the 7-day group, and an extended period is reminded afresh.
+        $this->travel(1)->days();
+        $due[7]->update(['ends_at' => now()->addDays(14)]);
+        $this->artisan('billing:send-renewal-reminders')->assertSuccessful();
+        $this->assertCount(7, $outbox());
+        $this->assertSame('Your 247.bd Pro plan expires in 14 days', $outbox()->last()->getSubject());
+        $this->assertSame($due[7]->user->email, $outbox()->last()->getTo()[0]->getAddress());
+    }
+
+    public function test_a_manual_subscription_near_its_end_can_be_renewed_through_stripe_from_the_end_of_the_paid_period(): void
+    {
+        config(['services.stripe.enabled' => true, 'services.stripe.secret' => 'sk_test_example', 'services.stripe.webhook_secret' => 'whsec_example']);
+        $plan = Plan::where('slug', 'pro')->first();
+        $plan->update(['stripe_monthly_price_id' => 'price_pro_month']);
+        $user = User::factory()->create(['stripe_customer_id' => 'cus_renew']);
+        Sanctum::actingAs($user, ['*']);
+        $subscription = Subscription::create(['user_id' => $user->id, 'plan_id' => $plan->id, 'status' => 'active', 'interval' => 'year', 'amount' => 9000, 'currency' => 'USD', 'starts_at' => now()->subMonths(6), 'ends_at' => now()->addMonths(6)]);
+        Http::preventStrayRequests();
+        Http::fake(['api.stripe.com/v1/subscriptions*' => Http::response(['data' => []]), 'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_renew', 'url' => 'https://checkout.stripe.com/renew'])]);
+
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.renewal_available', false);
+        $this->postJson('/api/v1/billing/checkout', ['plan_id' => $plan->id, 'interval' => 'month'])->assertUnprocessable();
+
+        $subscription->update(['ends_at' => now()->addDays(7)]);
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.renewal_available', true);
+        $this->postJson('/api/v1/billing/checkout', ['plan_id' => $plan->id, 'interval' => 'month'])->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/renew');
+        $request = Http::recorded()->last()[0];
+        $this->assertSame((string) $subscription->fresh()->ends_at->getTimestamp(), (string) $request['subscription_data']['trial_end']);
+    }
+
+    public function test_developer_api_and_branding_removal_follow_the_customers_plan(): void
+    {
+        $billing = app(\App\Services\BillingService::class);
+        $free = User::factory()->create();
+        $paid = User::factory()->create();
+        $pro = Plan::where('slug', 'pro')->first();
+        Subscription::create(['user_id' => $paid->id, 'plan_id' => $pro->id, 'status' => 'active', 'interval' => 'month', 'amount' => 900, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth()]);
+        $this->assertFalse($billing->allows($free, 'api_access'));
+        $this->assertFalse($billing->allows($free, 'remove_branding'));
+        $this->assertTrue($billing->allows($paid, 'api_access'));
+        $this->assertTrue($billing->allows($paid, 'remove_branding'));
+        // Features that are not built yet are never granted, whatever the plan lists.
+        $this->assertFalse($billing->allows($paid, 'custom_domain'));
+        $this->assertTrue($billing->allows(User::factory()->create(['role' => 'superadmin']), 'api_access'));
+
+        // Signed-in sessions: only the paid plan can create tokens.
+        Sanctum::actingAs($free, ['*']);
+        $this->getJson('/api/v1/api-tokens')->assertOk()->assertJsonPath('meta.api_access', false);
+        $this->postJson('/api/v1/api-tokens', ['name' => 'Blocked'])->assertForbidden();
+        $this->getJson('/api/v1/links')->assertOk();
+        Sanctum::actingAs($paid, ['*']);
+        $this->getJson('/api/v1/api-tokens')->assertOk()->assertJsonPath('meta.api_access', true);
+        $this->postJson('/api/v1/api-tokens', ['name' => 'Automation'])->assertCreated();
+
+        // Real developer tokens: a free account's existing token stops working, a paid one keeps working.
+        $this->app['auth']->forgetGuards();
+        $freeToken = $free->createToken('Old', ['links:read', 'links:write', 'analytics:read'])->plainTextToken;
+        $paidToken = $paid->createToken('Live', ['links:read', 'links:write', 'analytics:read'])->plainTextToken;
+        $this->withToken($freeToken)->getJson('/api/v1/links')->assertForbidden()->assertJsonPath('message', 'API access is not included in your plan. Upgrade to use API tokens.');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($paidToken)->getJson('/api/v1/links')->assertOk();
     }
 
     public function test_customer_cannot_edit_admins_and_suspension_revokes_tokens(): void

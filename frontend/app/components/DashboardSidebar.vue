@@ -8,8 +8,8 @@ onMounted(loadBio)
 type NavItem = { to: string; label: string; icon: WorkspaceIconName }
 const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
  {label:'Create',items:[{to:'/dashboard',label:'Home',icon:'home'},...(bioEnabled.value ? [{to:'/dashboard/bio',label:'My page',icon:'page'},{to:'/dashboard/bio?section=appearance',label:'Design',icon:'design'},{to:'/dashboard/bio-insights',label:'Insights',icon:'insights'},{to:'/dashboard/share',label:'Share & QR',icon:'share'}] as NavItem[]:[])]},
- {label:'Grow',items:[{to:'/dashboard/connections',label:'Connections',icon:'connections'},{to:'/dashboard/tracking',label:'Tracking',icon:'tracking'},{to:'/templates',label:'Templates',icon:'templates'}]},
- {label:'Short links',items:[{to:'/dashboard/links',label:'All short links',icon:'links'},{to:'/dashboard/analytics',label:'Link analytics',icon:'analytics'},{to:'/dashboard/domains',label:'Domains',icon:'domains'},{to:'/dashboard/api',label:'Developer API',icon:'api'}]},
+ {label:'Grow',items:[{to:'/dashboard/connections',label:'Connections',icon:'connections'},{to:'/dashboard/subscribers',label:'Subscribers',icon:'mail'},{to:'/dashboard/domains',label:'Custom domain',icon:'domains'},{to:'/dashboard/tracking',label:'Tracking',icon:'tracking'},{to:'/templates',label:'Templates',icon:'templates'}]},
+ {label:'Short links',items:[{to:'/dashboard/links',label:'All short links',icon:'links'},{to:'/dashboard/analytics',label:'Link analytics',icon:'analytics'},{to:'/dashboard/api',label:'Developer API',icon:'api'}]},
  {label:'Account',items:[{to:'/dashboard/billing',label:'Billing',icon:'billing'},{to:'/dashboard/settings',label:'Settings',icon:'settings'},{to:'/help',label:'Help center',icon:'help'}]},
 ])
 function active(to:string) { if(to.includes('?'))return route.path==='/dashboard/bio'&&route.query.section==='appearance';if(to==='/dashboard/bio')return route.path===to&&route.query.section!=='appearance';return to==='/dashboard'?route.path===to:route.path===to||route.path.startsWith(to+'/') }

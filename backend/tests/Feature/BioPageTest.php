@@ -48,6 +48,64 @@ class BioPageTest extends TestCase
         return $doc;
     }
 
+    public function test_email_sign_up_follows_the_plan_and_collects_exports_and_forwards_subscribers(): void
+    {
+        $owner = $this->login();
+        $this->postJson('/api/v1/bio-page', ['username' => 'Fahim'])->assertCreated()->assertJsonPath('data.email_collection', false);
+        $doc = app(BioDocument::class)->empty();
+        $doc['profile']['name'] = 'Fahim';
+        $doc['blocks'][] = ['id' => (string) Str::uuid(), 'type' => 'email', 'visible' => true, 'order' => 0, 'data' => ['title' => 'Join my list', 'button' => 'Subscribe']];
+        $doc['blocks'][] = ['id' => (string) Str::uuid(), 'type' => 'link', 'visible' => true, 'order' => 1, 'data' => ['title' => 'Website', 'url' => 'https://example.com/']];
+        $this->patchJson('/api/v1/bio-page', ['draft_version' => 1, 'document' => $doc])->assertOk();
+        $this->postJson('/api/v1/bio-page/publish', ['draft_version' => 2])->assertOk();
+
+        // On the free plan the form is hidden and nothing can be collected.
+        $this->getJson('/api/v1/public/bio-pages/fahim')->assertOk()->assertJsonCount(1, 'data.document.blocks')->assertJsonPath('data.document.blocks.0.type', 'link')->assertJsonPath('data.branding', true);
+        $this->postJson('/api/v1/public/bio-pages/fahim/subscribers', ['email' => 'fan@example.test'])->assertNotFound();
+        $this->getJson('/api/v1/bio-page/subscribers')->assertOk()->assertJsonPath('meta.allowed', false);
+        $this->putJson('/api/v1/bio-page/subscribers/webhook', ['webhook_url' => null])->assertForbidden();
+
+        \App\Models\Subscription::create(['user_id' => $owner->id, 'plan_id' => \App\Models\Plan::where('slug', 'pro')->value('id'), 'status' => 'active', 'interval' => 'month', 'amount' => 900, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth()]);
+        $this->getJson('/api/v1/public/bio-pages/fahim')->assertOk()->assertJsonPath('data.document.blocks.0.type', 'email')->assertJsonPath('data.branding', false);
+        $this->getJson('/api/v1/bio-page')->assertOk()->assertJsonPath('data.email_collection', true);
+
+        // Webhooks must be public HTTPS addresses.
+        $this->app->bind(\App\Services\SubscriberWebhook::class, fn () => new class extends \App\Services\SubscriberWebhook
+        {
+            protected function resolve(string $host): array
+            {
+                return $host === 'hooks.example.test' ? ['93.184.216.34'] : ($host === 'inside.example.test' ? ['10.0.0.5'] : []);
+            }
+        });
+        foreach (['http://hooks.example.test/in', 'https://127.0.0.1/in', 'https://inside.example.test/in', 'https://missing.example.test/in', 'https://user:pw@hooks.example.test/in'] as $bad) {
+            $this->putJson('/api/v1/bio-page/subscribers/webhook', ['webhook_url' => $bad])->assertUnprocessable();
+        }
+        $this->putJson('/api/v1/bio-page/subscribers/webhook', ['webhook_url' => 'https://hooks.example.test/in'])->assertOk();
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        \Illuminate\Support\Facades\Http::fake(['hooks.example.test/*' => \Illuminate\Support\Facades\Http::response('ok')]);
+
+        $this->postJson('/api/v1/public/bio-pages/fahim/subscribers', ['email' => 'not-an-email'])->assertUnprocessable();
+        $this->postJson('/api/v1/public/bio-pages/fahim/subscribers', ['email' => 'bot@example.test', 'website' => 'https://spam.test'])->assertCreated();
+        $this->postJson('/api/v1/public/bio-pages/fahim/subscribers', ['email' => 'Fan@Example.test'])->assertCreated();
+        $this->postJson('/api/v1/public/bio-pages/fahim/subscribers', ['email' => 'fan@example.test'])->assertCreated();
+        $this->assertSame(['fan@example.test'], DB::table('bio_subscribers')->pluck('email')->all());
+        // After-response callbacks pile up across requests inside one test, so only the content is checked, not the count.
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://hooks.example.test/in' && $request['event'] === 'subscriber.created' && $request['email'] === 'fan@example.test' && $request['page'] === 'fahim');
+
+        $list = $this->getJson('/api/v1/bio-page/subscribers')->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.email', 'fan@example.test')->assertJsonPath('meta.webhook_url', 'https://hooks.example.test/in');
+        $this->assertStringContainsString('fan@example.test', $this->get('/api/v1/bio-page/subscribers/export?format=csv')->assertOk()->getContent());
+        $this->get('/api/v1/bio-page/subscribers/export?format=xlsx')->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $id = $list->json('data.data.0.id');
+
+        // Another customer cannot read or remove this list.
+        $this->login();
+        $this->getJson('/api/v1/bio-page/subscribers')->assertOk()->assertJsonPath('data', null);
+        $this->deleteJson('/api/v1/bio-page/subscribers/'.$id)->assertNotFound();
+        Sanctum::actingAs($owner, ['*']);
+        $this->deleteJson('/api/v1/bio-page/subscribers/'.$id)->assertOk();
+        $this->assertDatabaseCount('bio_subscribers', 0);
+    }
+
     public function test_username_rules_reservations_and_case_insensitive_claims(): void
     {
         $this->login();
@@ -250,5 +308,82 @@ class BioPageTest extends TestCase
         $doc = app(BioDocument::class)->empty();
         $doc['profile']['avatar'] = 'bio-avatars/'.Str::uuid().'.webp';
         $this->patchJson('/api/v1/bio-page', ['draft_version' => 2, 'document' => $doc])->assertUnprocessable();
+    }
+
+    public function test_custom_domain_follows_the_plan_and_is_attached_through_the_hosting_provider(): void
+    {
+        $owner = $this->login();
+        $this->postJson('/api/v1/bio-page', ['username' => 'Fahim'])->assertCreated();
+        $this->getJson('/api/v1/bio-page/domain')->assertOk()->assertJsonPath('data.allowed', false)->assertJsonPath('data.domain', null);
+        $this->postJson('/api/v1/bio-page/domain', ['domain' => 'links.example.com'])->assertForbidden();
+
+        // A fresh database has no Premium plan, so the top feature set is given to Pro here.
+        \App\Models\Plan::where('slug', 'pro')->firstOrFail()->update(['comparison_features' => \App\Services\PricingCatalog::defaults('premium')]);
+        \App\Models\Subscription::create(['user_id' => $owner->id, 'plan_id' => \App\Models\Plan::where('slug', 'pro')->value('id'), 'status' => 'active', 'interval' => 'month', 'amount' => 1900, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth()]);
+        // Until the operator connects the hosting account, nothing can be added.
+        $this->getJson('/api/v1/bio-page/domain')->assertOk()->assertJsonPath('data.allowed', true)->assertJsonPath('data.available', false);
+        $this->postJson('/api/v1/bio-page/domain', ['domain' => 'links.example.com'])->assertStatus(503);
+
+        \App\Models\PlatformSetting::updateOrCreate(['section' => 'hosting'], ['payload' => ['enabled' => true, 'api_token' => 'secret-token', 'username' => 'u1', 'website' => '247.bd', 'dns_target' => '203.0.113.10'], 'version' => 1]);
+        $parked = [];
+        \Illuminate\Support\Facades\Http::fake([
+            'developers.hostinger.com/api/hosting/v1/domains/verify-ownership' => \Illuminate\Support\Facades\Http::sequence()
+                ->push(['domain' => 'links.example.com', 'is_accessible' => false, 'txt_to_verify' => 'links.example.com=abc123'])
+                ->push(['domain' => 'links.example.com', 'is_accessible' => false, 'txt_to_verify' => 'links.example.com=abc123'])
+                ->push(['domain' => 'links.example.com', 'is_accessible' => true]),
+            'developers.hostinger.com/api/hosting/v1/accounts/u1/websites/247.bd/parked-domains*' => function ($request) use (&$parked) {
+                if ($request->method() === 'POST') {
+                    $parked[] = ['domain' => $request['parked_domain']];
+                }
+                if ($request->method() === 'DELETE') {
+                    $parked = [];
+                }
+
+                return \Illuminate\Support\Facades\Http::response($request->method() === 'GET' ? $parked : []);
+            },
+        ]);
+
+        foreach (['247.bd', 'app.247.bd', 'localhost', 'not a domain', '203.0.113.10'] as $bad) {
+            $this->postJson('/api/v1/bio-page/domain', ['domain' => $bad])->assertUnprocessable();
+        }
+        $this->postJson('/api/v1/bio-page/domain', ['domain' => 'https://WWW.Links.Example.com/'])->assertCreated()
+            ->assertJsonPath('data.domain.name', 'links.example.com')->assertJsonPath('data.domain.status', 'pending')
+            ->assertJsonPath('data.domain.txt_record', 'links.example.com=abc123')->assertJsonPath('data.dns.type', 'A')->assertJsonPath('data.dns.target', '203.0.113.10');
+        $this->postJson('/api/v1/bio-page/domain', ['domain' => 'other.example.com'])->assertStatus(409);
+        $this->getJson('/api/v1/public/bio-domains/links.example.com')->assertNotFound();
+        Cache::flush();
+
+        // DNS not in place yet: nothing is attached.
+        $this->postJson('/api/v1/bio-page/domain/check')->assertOk()->assertJsonPath('data.domain.status', 'pending');
+        $this->assertSame([], $parked);
+        $this->postJson('/api/v1/bio-page/domain/check')->assertOk()->assertJsonPath('data.domain.status', 'active');
+        $this->assertSame([['domain' => 'links.example.com']], $parked);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer secret-token'));
+        $this->getJson('/api/v1/public/bio-domains/LINKS.example.com')->assertOk()->assertJsonPath('data.username', 'fahim');
+        $this->assertSame('active', DB::table('bio_domains')->value('status'));
+        $this->assertDatabaseHas('admin_audit_logs', ['action' => 'bio_domain.activated']);
+
+        // Another customer cannot claim the same domain.
+        $other = $this->login();
+        \App\Models\Subscription::create(['user_id' => $other->id, 'plan_id' => \App\Models\Plan::where('slug', 'pro')->value('id'), 'status' => 'active', 'interval' => 'month', 'amount' => 1900, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth()]);
+        $this->postJson('/api/v1/bio-page', ['username' => 'second'])->assertCreated();
+        \Illuminate\Support\Facades\Http::fake(['developers.hostinger.com/api/hosting/v1/domains/verify-ownership' => \Illuminate\Support\Facades\Http::response(['is_accessible' => false, 'txt_to_verify' => 'x=y'])]);
+        $this->postJson('/api/v1/bio-page/domain', ['domain' => 'links.example.com'])->assertUnprocessable();
+
+        // Losing the plan pauses the domain; disconnecting removes it from the hosting account.
+        Sanctum::actingAs($owner, ['*']);
+        \App\Models\Subscription::where('user_id', $owner->id)->delete();
+        Cache::flush();
+        $this->getJson('/api/v1/public/bio-domains/links.example.com')->assertNotFound();
+        $this->deleteJson('/api/v1/bio-page/domain')->assertOk()->assertJsonPath('data.domain', null);
+        $this->assertSame([], $parked);
+        $this->assertSame(0, DB::table('bio_domains')->count());
+
+        // The token is write-only in the admin settings.
+        Sanctum::actingAs(User::factory()->create(['email_verified_at' => now(), 'role' => 'superadmin']), ['*']);
+        $settings = $this->putJson('/api/v1/management/settings/hosting', ['version' => 1, 'enabled' => true, 'api_token' => '', 'username' => 'u1', 'website' => '247.bd', 'dns_target' => '203.0.113.10'])->assertOk();
+        $settings->assertJsonPath('data.hosting.values.api_token_configured', true)->assertJsonMissingPath('data.hosting.values.api_token');
+        $this->assertStringNotContainsString('secret-token', $settings->getContent());
+        $this->assertStringNotContainsString('secret-token', (string) DB::table('platform_settings')->where('section', 'hosting')->value('payload'));
     }
 }

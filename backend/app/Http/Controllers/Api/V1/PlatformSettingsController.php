@@ -28,7 +28,7 @@ class PlatformSettingsController extends Controller
 
     public function update(Request $request, string $section, PlatformSettings $settings)
     {
-        abort_unless(in_array($section, ['site', 'stripe', 'smtp', 'tracking', 'feed']), 404);
+        abort_unless(in_array($section, ['site', 'stripe', 'smtp', 'tracking', 'feed', 'hosting']), 404);
         if ($section === 'tracking') {
             $request->validate(['version' => ['required', 'integer', 'min:0']]);
             $values = AdvertisingTracking::validate($request->all(), true);
@@ -38,6 +38,7 @@ class PlatformSettingsController extends Controller
         }
         $rules = match ($section) {
             'feed' => ['enabled' => ['required', 'boolean'], 'include_free' => ['required', 'boolean']],
+            'hosting' => ['enabled' => ['required', 'boolean'], 'api_token' => ['nullable', 'string', 'max:500'], 'username' => ['nullable', 'string', 'regex:/^[a-z0-9_]+$/i', 'max:64'], 'website' => ['nullable', 'string', 'regex:/^[a-z0-9.-]+$/i', 'max:191'], 'dns_target' => ['nullable', 'string', 'regex:/^[a-z0-9.:-]+$/i', 'max:191']],
             'site' => ['name' => ['required', 'string', 'max:80'], 'tagline' => ['nullable', 'string', 'max:240'], 'support_email' => ['required', 'email:rfc', 'max:254'], 'abuse_email' => ['required', 'email:rfc', 'max:254'], 'phone' => ['nullable', 'string', 'max:60'], 'address' => ['nullable', 'string', 'max:500'], 'copyright' => ['required', 'string', 'max:120']],
             'stripe' => ['enabled' => ['required', 'boolean'], 'publishable_key' => ['nullable', 'string', 'regex:/^pk_(test|live)_[A-Za-z0-9]+$/', 'max:255'], 'secret' => ['nullable', 'string', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/', 'max:255'], 'webhook_secret' => ['nullable', 'string', 'regex:/^whsec_[A-Za-z0-9]+$/', 'max:255']],
             'smtp' => ['enabled' => ['required', 'boolean'], 'host' => ['required', 'string', 'regex:/^[a-zA-Z0-9.-]+$/', 'max:253'], 'port' => ['required', 'integer', 'min:1', 'max:65535'], 'encryption' => ['required', Rule::in(['tls', 'ssl', 'none'])], 'username' => ['nullable', 'string', 'max:255'], 'password' => ['nullable', 'string', 'max:1000'], 'from_address' => ['required', 'email:rfc', 'max:254'], 'from_name' => ['required', 'string', 'max:100']],
@@ -45,7 +46,7 @@ class PlatformSettingsController extends Controller
         $data = $request->validate(['version' => ['required', 'integer', 'min:0'], ...$rules]);
         $version = $data['version'];
         unset($data['version']);
-        foreach ($section === 'stripe' ? ['secret', 'webhook_secret'] : ($section === 'smtp' ? ['password'] : []) as $key) {
+        foreach ($section === 'stripe' ? ['secret', 'webhook_secret'] : ($section === 'smtp' ? ['password'] : ($section === 'hosting' ? ['api_token'] : [])) as $key) {
             if (blank($data[$key] ?? null)) {
                 unset($data[$key]);
             }
@@ -59,6 +60,13 @@ class PlatformSettingsController extends Controller
             }
             if (filled($effective['publishable_key']) && str_contains($effective['publishable_key'], '_live_') !== str_contains($effective['secret'], '_live_')) {
                 throw ValidationException::withMessages(['publishable_key' => 'Publishable and secret keys must use the same Stripe mode.']);
+            }
+        }
+        if ($section === 'hosting' && $effective['enabled']) {
+            foreach (['api_token', 'username', 'website', 'dns_target'] as $key) {
+                if (blank($effective[$key])) {
+                    throw ValidationException::withMessages([$key => 'Fill this in before turning custom domains on.']);
+                }
             }
         }
         $this->save($request, $section, $effective, $version, array_keys($data));

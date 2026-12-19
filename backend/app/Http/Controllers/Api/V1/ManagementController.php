@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\BillingService;
 use App\Services\PricingCatalog;
 use App\Services\StripeBillingService;
+use App\Services\TableExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -38,9 +39,38 @@ class ManagementController extends Controller
     {
         $data = $request->validate(['search' => 'nullable|string|max:120', 'status' => 'nullable|in:active,suspended', 'page' => 'nullable|integer|min:1']);
 
-        return response()->json(['data' => User::query()->where('role', 'user')->withCount('links')
-            ->when($data['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('email', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%')))
-            ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))->latest('id')->paginate(20)]);
+        return response()->json(['data' => $this->customerQuery($data)->paginate(20)]);
+    }
+
+    /** Downloads the customers matching the current search and status filter as CSV or Excel. */
+    public function exportCustomers(Request $request)
+    {
+        $data = $request->validate(['format' => 'required|in:csv,xlsx', 'search' => 'nullable|string|max:120', 'status' => 'nullable|in:active,suspended']);
+        $limit = 50000;
+        $total = $this->customerQuery($data)->count();
+        abort_if($total > $limit, 422, "This export has more than $limit customers. Narrow it with search or status first.");
+        $headings = ['ID', 'Name', 'Email', 'Status', 'Email verified', 'Short links', 'Joined'];
+        $rows = (function () use ($data) {
+            foreach ($this->customerQuery($data)->lazyByIdDesc(1000) as $user) {
+                yield [$user->id, $user->name, $user->email, $user->status, $user->email_verified_at?->toDateString() ?? 'No', $user->links_count, $user->created_at?->toDateString()];
+            }
+        })();
+        $xlsx = $data['format'] === 'xlsx';
+        $content = $xlsx ? TableExport::xlsx('Customers', $headings, $rows) : TableExport::csv($headings, $rows);
+        $this->billing->audit($request->user(), 'customers.exported', 'user', 0, ['format' => $data['format'], 'rows' => $total, 'filters' => Arr::only($data, ['search', 'status'])]);
+
+        return response($content, 200, [
+            'Content-Type' => $xlsx ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="247bd-customers-'.now()->toDateString().'.'.$data['format'].'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function customerQuery(array $filters)
+    {
+        return User::query()->where('role', 'user')->withCount('links')
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('email', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%')))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))->latest('id');
     }
 
     public function customer(Request $request, User $user)

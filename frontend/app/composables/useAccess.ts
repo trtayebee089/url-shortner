@@ -1,6 +1,6 @@
 import type { WorkspaceIconName } from '~/components/WorkspaceIcon.vue'
 
-export type SettingsSection = 'site' | 'branding' | 'stripe' | 'smtp' | 'tracking' | 'feed'
+export type SettingsSection = 'site' | 'branding' | 'stripe' | 'smtp' | 'tracking' | 'feed' | 'hosting'
 /** The Settings sub-menu, in order, and the settings sections each sub-page shows. */
 export const settingsGroups: { id: string; label: string; description: string; sections: SettingsSection[] }[] = [
   { id: 'appearance', label: 'Appearances', description: 'The logo and favicon used throughout your site.', sections: ['branding'] },
@@ -9,6 +9,7 @@ export const settingsGroups: { id: string; label: string; description: string; s
   { id: 'site', label: 'Site details', description: 'Your site name, support contacts, address and footer.', sections: ['site'] },
   { id: 'stripe', label: 'Stripe payments', description: 'Online payments and webhook credentials.', sections: ['stripe'] },
   { id: 'feed', label: 'Product feed', description: 'Automatic XML and CSV feeds of your subscription packages.', sections: ['feed'] },
+  { id: 'domains', label: 'Custom domains', description: 'Let customers show their page on their own domain.', sections: ['hosting'] },
 ]
 export interface ManagementPage { path: string; label: string; icon: WorkspaceIconName; permission: string; children?: { path: string; label: string }[] }
 export const managementPages: ManagementPage[] = [

@@ -9,7 +9,8 @@ export default defineEventHandler((event) => {
   if (url.hostname === `www.${site.hostname}`) {
     return sendRedirect(event, `${site.origin}${url.pathname}${url.search}`, 301)
   }
-  if (site.protocol === 'https:') {
+  // Never on a customer's own domain: includeSubDomains would force HTTPS on every site they run under it.
+  if (site.protocol === 'https:' && !event.context.customDomain) {
     setResponseHeader(event, 'Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
   }
   const apiOrigin = new URL(config.public.apiBase).origin

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ApplyPlatformSettings;
+use App\Http\Middleware\EnsurePlanAllowsApi;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureManagementPermission;
@@ -22,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->api(prepend: [ApplyPlatformSettings::class]);
+        $middleware->api(prepend: [ApplyPlatformSettings::class], append: [EnsurePlanAllowsApi::class]);
         $middleware->append(SecurityHeaders::class);
         $trustedProxies = array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))));
         if ($trustedProxies !== []) {

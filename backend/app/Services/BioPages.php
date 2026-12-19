@@ -47,7 +47,12 @@ class BioPages
         }
 
         // Tracking entitlements and IDs must reflect downgrades immediately, outside the page cache.
-        return [...$payload, 'tracking' => app(AdvertisingTracking::class)->customerPublic($page->user)];
+        // Sign-up forms disappear at once if the owner's plan stops including them.
+        if (! app(BillingService::class)->allows($page->user, 'email_collection')) {
+            $payload['document']['blocks'] = array_values(array_filter($payload['document']['blocks'], fn ($block) => $block['type'] !== 'email'));
+        }
+
+        return [...$payload, 'tracking' => app(AdvertisingTracking::class)->customerPublic($page->user), 'branding' => ! app(BillingService::class)->allows($page->user, 'remove_branding')];
     }
 
     public function invalidate(BioPage $page): void

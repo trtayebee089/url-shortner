@@ -43,7 +43,7 @@ class BioDocument
             'blocks' => ['present', 'array', 'max:50'],
             'blocks.*' => ['array:id,type,order,visible,data'],
             'blocks.*.id' => ['required', 'uuid', 'distinct:strict'],
-            'blocks.*.type' => ['required', Rule::in(['link', 'heading', 'text', 'social'])],
+            'blocks.*.type' => ['required', Rule::in(['link', 'heading', 'text', 'social', 'email'])],
             'blocks.*.order' => ['required', 'integer', 'min:0', 'max:49', 'distinct'],
             'blocks.*.visible' => ['required', 'boolean'],
             'blocks.*.data' => ['required', 'array'],
@@ -54,6 +54,7 @@ class BioDocument
                 'heading' => ['text' => ['required', 'string', 'max:160']],
                 'text' => ['text' => ['required', 'string', 'max:1000']],
                 'social' => ['label' => ['nullable', 'string', 'max:60']],
+                'email' => ['title' => ['required', 'string', 'max:120'], 'button' => ['nullable', 'string', 'max:30']],
             };
             $data['blocks'][$i]['id'] = strtolower($block['id']);
             $data['blocks'][$i]['data'] = Validator::make($block['data'], $rules)->validate();

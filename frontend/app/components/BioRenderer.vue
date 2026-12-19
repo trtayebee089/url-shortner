@@ -2,7 +2,8 @@
 import type { BioDocument } from '~/types/bio'
 import { recordBehaviour } from '~/utils/tracking'
 import BioSocialIcon from './BioSocialIcon.vue'
-const props = defineProps<{ document: BioDocument; username?: string; preview?: boolean; apiBase: string; direct?: boolean }>()
+// `branding` is false only when the owner's plan removes the 247.bd badge.
+const props = withDefaults(defineProps<{ document: BioDocument; username?: string; preview?: boolean; apiBase: string; direct?: boolean; branding?: boolean }>(), { branding: true, username: undefined })
 function trackOutbound(event: MouseEvent) { if (props.preview) return; const link = (event.target as Element)?.closest('a'); if (link && link.getAttribute('href')?.startsWith(`/@${props.username}/out/`)) recordBehaviour('bio_link_click', { block_type: link.classList.contains('bio-link') ? 'link' : 'social' }) }
 const initials = computed(() => props.document.profile.name.split(/\s+/).map(s => s[0]).slice(0, 2).join('') || '•')
 const socials = computed(() => props.document.profile.socials.filter(s => s.visible))
@@ -20,8 +21,8 @@ const href = (key: string, url?: string) => props.preview ? undefined : props.di
     <div class="bio-inner">
       <header class="bio-header"><img v-if="avatar" :src="avatar" alt="" width="88" height="88" class="bio-avatar" /><span v-else class="bio-avatar bio-initials" aria-hidden="true">{{ initials }}</span><h1>{{ document.profile.name || 'Your name' }}</h1><p v-if="document.profile.bio" class="bio-bio">{{ document.profile.bio }}</p></header>
       <nav v-if="socials.length" class="bio-socials" aria-label="Social profiles"><a v-for="s in socials" :key="s.id" :href="href(s.id, s.url)" :aria-label="s.platform" :aria-disabled="preview || undefined"><BioSocialIcon :platform="s.platform" /></a></nav>
-      <div class="bio-blocks"><template v-for="block in visible" :key="block.id"><a v-if="block.type === 'link'" :href="href(block.id, block.data.url)" class="bio-link" :aria-disabled="preview || undefined"><span class="flex items-center gap-3"><BioSocialIcon v-if="block.data.platform" :platform="block.data.platform" />{{ block.data.title || 'Link title' }}</span><span aria-hidden="true">↗</span></a><h2 v-else-if="block.type === 'heading'">{{ block.data.text }}</h2><p v-else-if="block.type === 'text'" class="bio-text">{{ block.data.text }}</p><nav v-else-if="block.type === 'social'" class="bio-socials" :aria-label="block.data.label || 'Social profiles'"><a v-for="s in socials" :key="s.id" :href="href(s.id, s.url)" :aria-label="s.platform" :aria-disabled="preview || undefined"><BioSocialIcon :platform="s.platform" /></a></nav></template></div>
-      <footer class="bio-footer"><a href="/" :tabindex="preview ? -1 : undefined" class="bio-brand">Made with <BrandImage size="sm" /></a><slot name="report" /></footer>
+      <div class="bio-blocks"><template v-for="block in visible" :key="block.id"><a v-if="block.type === 'link'" :href="href(block.id, block.data.url)" class="bio-link" :aria-disabled="preview || undefined"><span class="flex items-center gap-3"><BioSocialIcon v-if="block.data.platform" :platform="block.data.platform" />{{ block.data.title || 'Link title' }}</span><span aria-hidden="true">↗</span></a><h2 v-else-if="block.type === 'heading'">{{ block.data.text }}</h2><p v-else-if="block.type === 'text'" class="bio-text">{{ block.data.text }}</p><nav v-else-if="block.type === 'social'" class="bio-socials" :aria-label="block.data.label || 'Social profiles'"><a v-for="s in socials" :key="s.id" :href="href(s.id, s.url)" :aria-label="s.platform" :aria-disabled="preview || undefined"><BioSocialIcon :platform="s.platform" /></a></nav><BioEmailForm v-else-if="block.type === 'email'" :title="block.data.title || ''" :button="block.data.button" :username="username" :api-base="apiBase" :preview="preview || direct" :owner="document.profile.name" /></template></div>
+      <footer class="bio-footer"><a v-if="branding" href="/" :tabindex="preview ? -1 : undefined" class="bio-brand">Made with <BrandImage size="sm" /></a><slot name="report" /></footer>
     </div>
   </article>
 </template>

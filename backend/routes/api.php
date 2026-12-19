@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\BioAvatarController;
 use App\Http\Controllers\Api\V1\BioModerationController;
 use App\Http\Controllers\Api\V1\BioPageController;
+use App\Http\Controllers\Api\V1\BioDomainController;
 use App\Http\Controllers\Api\V1\BioPublicController;
+use App\Http\Controllers\Api\V1\BioSubscriberController;
 use App\Http\Controllers\Api\V1\CustomerTrackingController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\InvoiceController;
@@ -84,6 +86,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::put('roles/{role}', [StaffAccessController::class, 'saveRole'])->middleware('superadmin');
             Route::get('overview', 'overview')->middleware('management.permission:overview.view');
             Route::get('customers', 'customers')->middleware('management.permission:customers.view');
+            Route::get('customers/export', 'exportCustomers')->middleware(['management.permission:customers.view', 'throttle:20,1']);
             Route::get('customers/{user}', 'customer')->middleware('management.permission:customers.view');
             Route::patch('customers/{user}', 'updateCustomer')->middleware('management.permission:customers.manage');
             Route::post('customers/{user}/password-reset', 'resetPassword')->middleware(['management.permission:customers.manage', 'throttle:auth']);
@@ -136,6 +139,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::get('bio-usernames/{username}/availability', [BioPageController::class, 'availability'])->middleware('throttle:bio-username');
     Route::get('public/bio-pages/{username}', [BioPublicController::class, 'show']);
     Route::post('public/bio-pages/{username}/views', [BioPublicController::class, 'view'])->middleware('throttle:bio-view');
+    Route::get('public/bio-domains/{host}', [BioDomainController::class, 'resolve'])->where('host', '[A-Za-z0-9.-]{4,191}');
+    Route::post('public/bio-pages/{username}/subscribers', [BioSubscriberController::class, 'store'])->middleware('throttle:bio-subscribe');
     Route::get('public/bio-avatars/{file}', [BioAvatarController::class, 'image'])->where('file', '[a-f0-9-]{36}\.webp');
     Route::middleware(['auth:sanctum', 'active', 'verified', 'abilities:account:manage'])->group(function () {
         Route::get('bio-page', [BioPageController::class, 'show']);
@@ -147,6 +152,14 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('bio-page/analytics', [BioPageController::class, 'analytics'])->middleware('throttle:analytics');
         Route::post('bio-page/avatar', [BioAvatarController::class, 'store'])->middleware('throttle:bio-write');
         Route::delete('bio-page/avatar', [BioAvatarController::class, 'destroy']);
+        Route::get('bio-page/domain', [BioDomainController::class, 'show']);
+        Route::post('bio-page/domain', [BioDomainController::class, 'store'])->middleware('throttle:bio-write');
+        Route::post('bio-page/domain/check', [BioDomainController::class, 'check'])->middleware('throttle:bio-write');
+        Route::delete('bio-page/domain', [BioDomainController::class, 'destroy'])->middleware('throttle:bio-write');
+        Route::get('bio-page/subscribers', [BioSubscriberController::class, 'index']);
+        Route::get('bio-page/subscribers/export', [BioSubscriberController::class, 'export'])->middleware('throttle:20,1');
+        Route::put('bio-page/subscribers/webhook', [BioSubscriberController::class, 'webhook'])->middleware('throttle:bio-write');
+        Route::delete('bio-page/subscribers/{subscriber}', [BioSubscriberController::class, 'destroy'])->whereNumber('subscriber');
     });
     Route::prefix('admin/bio-pages')->middleware(['auth:sanctum', 'active', 'verified', 'abilities:admin'])->group(function () {
         Route::get('/', [BioModerationController::class, 'index'])->middleware('management.permission:moderation.view');

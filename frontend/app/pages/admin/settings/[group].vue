@@ -12,7 +12,7 @@ const group = settingsGroups.find(item => item.id === String(route.params.group)
 if (!group) throw createError({ statusCode: 404, statusMessage: 'Settings page not found', fatal: true })
 useSeoMeta({ title: `${group.label} · Settings` })
 interface SectionData { values: Record<string, any>; version: number; configured_in_admin: boolean }
-interface SettingsData { site: SectionData; branding: SectionData; stripe: SectionData; smtp: SectionData; tracking: SectionData; feed: SectionData; public: PublicSiteSettings; stripe_webhook_url: string; feed_urls: { xml: string; csv: string } }
+interface SettingsData { site: SectionData; branding: SectionData; stripe: SectionData; smtp: SectionData; tracking: SectionData; feed: SectionData; hosting: SectionData; public: PublicSiteSettings; stripe_webhook_url: string; feed_urls: { xml: string; csv: string } }
 const { request } = useApi()
 const publicSite = useSiteSettings()
 const tabs: { id: Section; label: string; description: string }[] = [
@@ -22,18 +22,20 @@ const tabs: { id: Section; label: string; description: string }[] = [
   { id: 'smtp', label: 'SMTP connection', description: 'The SMTP connection used for account emails.' },
   { id: 'tracking', label: 'Advertising and analytics tags', description: 'Connect Meta Pixel, Google Tag Manager, Google Ads and TikTok to your website and app events.' },
   { id: 'feed', label: 'Package product feed', description: 'Automatic XML and CSV product feeds of your current subscription packages.' },
+  { id: 'hosting', label: 'Custom domains', description: 'Connects customers’ own domains to their pages through your Hostinger account.' },
 ]
 const saved = ref<SettingsData | null>(null)
-const forms = reactive<Record<Section, Record<string, any>>>({ site: {}, branding: {}, stripe: {}, smtp: {}, tracking: { enabled: false, entries: [] }, feed: {} })
+const forms = reactive<Record<Section, Record<string, any>>>({ site: {}, branding: {}, stripe: {}, smtp: {}, tracking: { enabled: false, entries: [] }, feed: {}, hosting: {} })
 const trackingForm = computed<TrackingConfig>({ get: () => forms.tracking as TrackingConfig, set: value => { forms.tracking = value } })
 const pending = ref(true), saving = ref(false), failure = ref(''), message = ref('')
 const files = reactive<{ logo: File | null; favicon: File | null }>({ logo: null, favicon: null })
 function accept(data: SettingsData, section?: Section) {
   saved.value = data
-  for (const key of (section ? [section] : ['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed']) as Section[]) {
+  for (const key of (section ? [section] : ['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed', 'hosting']) as Section[]) {
     forms[key] = { ...data[key].values }
     if (key === 'stripe') { forms.stripe.secret = ''; forms.stripe.webhook_secret = '' }
     if (key === 'smtp') forms.smtp.password = ''
+    if (key === 'hosting') forms.hosting.api_token = ''
   }
   publicSite.value = data.public
 }
@@ -44,7 +46,7 @@ async function load() {
   catch (error) { failure.value = errorText(error) }
   finally { pending.value = false }
 }
-async function save(section: 'site' | 'stripe' | 'smtp' | 'tracking' | 'feed') {
+async function save(section: 'site' | 'stripe' | 'smtp' | 'tracking' | 'feed' | 'hosting') {
   if (!saved.value) return
   saving.value = true; failure.value = ''; message.value = ''
   try {
@@ -123,6 +125,16 @@ onMounted(load)
             <label v-for="field in [{ key: 'secret', label: 'Secret key' }, { key: 'webhook_secret', label: 'Webhook signing secret' }]" :key="field.key" class="settings-field"><span>{{ field.label }} <small class="font-normal text-text-muted">{{ saved.stripe.values[`${field.key}_configured`] ? '· Configured' : '· Not configured' }}</small></span><input v-model="forms.stripe[field.key]" type="password" autocomplete="new-password" :placeholder="saved.stripe.values[`${field.key}_configured`] ? 'Leave blank to keep current value' : 'Enter credential'" maxlength="255" :disabled="saving"></label>
             <div><p class="text-sm font-semibold">Webhook endpoint</p><p class="mt-2 break-all rounded-lg bg-surface2 p-3 font-mono text-xs">{{ saved.stripe_webhook_url }}</p><p class="mt-2 text-xs text-text-muted">Subscribe to customer.subscription.created, customer.subscription.updated, and customer.subscription.deleted in Stripe.</p></div>
             <button class="btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save Stripe settings' }}</button>
+          </form>
+
+          <form v-else-if="active === 'hosting'" class="mt-8 space-y-6" autocomplete="off" @submit.prevent="save('hosting')">
+            <label class="flex items-center gap-3 text-sm font-semibold"><input v-model="forms.hosting.enabled" type="checkbox" :disabled="saving">Let customers connect their own domain</label>
+            <p class="rounded-lg bg-surface2 p-4 text-sm text-text-secondary">When a customer's DNS is in place, the site adds their domain to this website in your Hostinger account as a parked (alias) domain, and removes it when they disconnect. The token is stored encrypted and is never shown again. Anyone holding it can manage your Hostinger account, so create one only for this purpose and revoke it in hPanel if you stop using custom domains.</p>
+            <label class="settings-field"><span>Hostinger API token <small class="font-normal text-text-muted">{{ saved.hosting.values.api_token_configured ? '✓ Configured' : '○ Not configured' }}</small></span><input v-model="forms.hosting.api_token" type="password" autocomplete="new-password" :placeholder="saved.hosting.values.api_token_configured ? 'Leave blank to keep current value' : 'Create one in hPanel → Account → API'" maxlength="500" :disabled="saving"></label>
+            <label class="settings-field"><span>Hosting username</span><input v-model="forms.hosting.username" placeholder="u123456789" maxlength="64" :disabled="saving" spellcheck="false"></label>
+            <label class="settings-field"><span>Website</span><input v-model="forms.hosting.website" placeholder="247.bd" maxlength="191" :disabled="saving" spellcheck="false"></label>
+            <label class="settings-field"><span>DNS target shown to customers</span><input v-model="forms.hosting.dns_target" placeholder="Your website's IP address, or a host name" maxlength="191" :disabled="saving" spellcheck="false"><small class="mt-1 block text-xs font-normal text-text-muted">An IP address is shown as an A record; a host name as a CNAME record. Your website's IP address is in hPanel → Websites → Dashboard → Plan details.</small></label>
+            <button class="btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save custom domain settings' }}</button>
           </form>
 
           <form v-else-if="active === 'tracking'" class="mt-8 space-y-6" @submit.prevent="save('tracking')">

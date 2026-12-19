@@ -28,7 +28,7 @@ class BioPageController extends Controller
 
     private function payload(BioPage $p): array
     {
-        return ['username' => $p->username, 'draft_document' => $p->draft_document, 'draft_version' => $p->draft_version, 'status' => $p->status, 'has_published_revision' => (bool) $p->published_revision_id, 'url' => $this->pages->url($p)];
+        return ['username' => $p->username, 'draft_document' => $p->draft_document, 'draft_version' => $p->draft_version, 'status' => $p->status, 'has_published_revision' => (bool) $p->published_revision_id, 'url' => $this->pages->url($p), 'branding' => ! app(\App\Services\BillingService::class)->allows($p->user, 'remove_branding'), 'email_collection' => app(\App\Services\BillingService::class)->allows($p->user, 'email_collection')];
     }
 
     public function show(Request $r)
