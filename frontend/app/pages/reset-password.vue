@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoPage('Choose a new password', 'Set a new password for your 247URL account.', '/reset-password')
+useSeoPage('Choose a new password', 'Set a new password for your 247.bd account.', '/reset-password', { noindex: true })
 const route=useRoute(); const form=reactive({email:String(route.query.email||''),token:String(route.query.token||''),password:'',password_confirmation:''}); const error=ref(''); const loading=ref(false); const complete=ref(false); const {request}=useApi()
 async function submit(){loading.value=true;error.value='';try{await request('auth/reset-password',{method:'POST',body:form});complete.value=true}catch(e:any){error.value=e?.data?.errors?.password?.[0]||e?.data?.errors?.email?.[0]||e?.data?.message||'Unable to reset password.'}finally{loading.value=false}}
 </script>

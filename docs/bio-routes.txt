@@ -1,0 +1,22 @@
+
+  GET|HEAD   api/v1/admin/bio-pages ............................................. Api\V1\BioModerationController@index
+  GET|HEAD   api/v1/admin/bio-pages/{bioPage} .................................... Api\V1\BioModerationController@show
+  PATCH      api/v1/admin/bio-pages/{bioPage} .................................. Api\V1\BioModerationController@update
+  GET|HEAD   api/v1/admin/bio-pages/{bioPage}/history ......................... Api\V1\BioModerationController@history
+  GET|HEAD   api/v1/bio-capabilities .............................................................. routes/api.php:104
+  GET|HEAD   api/v1/bio-page ........................................................... Api\V1\BioPageController@show
+  POST       api/v1/bio-page .......................................................... Api\V1\BioPageController@store
+  PATCH      api/v1/bio-page ......................................................... Api\V1\BioPageController@update
+  GET|HEAD   api/v1/bio-page/analytics ............................................ Api\V1\BioPageController@analytics
+  POST       api/v1/bio-page/avatar ................................................. Api\V1\BioAvatarController@store
+  DELETE     api/v1/bio-page/avatar ............................................... Api\V1\BioAvatarController@destroy
+  POST       api/v1/bio-page/publish ................................................ Api\V1\BioPageController@publish
+  GET|HEAD   api/v1/bio-page/qr .......................................................... Api\V1\BioPageController@qr
+  POST       api/v1/bio-page/unpublish ............................................ Api\V1\BioPageController@unpublish
+  GET|HEAD   api/v1/bio-usernames/{username}/availability ...................... Api\V1\BioPageController@availability
+  GET|HEAD   api/v1/public/bio-avatars/{file} ....................................... Api\V1\BioAvatarController@image
+  GET|HEAD   api/v1/public/bio-pages/{username} ...................................... Api\V1\BioPublicController@show
+  POST       api/v1/public/bio-pages/{username}/views ................................ Api\V1\BioPublicController@view
+
+                                                                                                   Showing [18] routes
+

@@ -50,6 +50,15 @@ class LinkApiTest extends TestCase
         $this->patchJson("/api/v1/links/{$other->id}", ['custom_alias' => 'TakenAlias'])->assertUnprocessable()->assertJsonValidationErrors('custom_alias');
     }
 
+    public function test_creator_marketing_routes_are_reserved_case_insensitively(): void
+    {
+        $this->signIn();
+        foreach (['templates', 'solutions', 'integrations', 'help', 'for', 'Templates', 'HELP'] as $alias) {
+            $this->postJson('/api/v1/links', ['destination_url' => 'https://example.com', 'custom_alias' => $alias])
+                ->assertUnprocessable()->assertJsonValidationErrors('custom_alias');
+        }
+    }
+
     public function test_random_code_collision_is_retried_against_the_database_constraint(): void
     {
         Link::factory()->create(['short_code' => 'Taken01']);
@@ -136,6 +145,18 @@ class LinkApiTest extends TestCase
         $this->postJson('/api/v1/links', ['destination_url' => 'https://example.com/lower', 'custom_alias' => 'casekey'])->assertCreated();
         $this->get('/CaseKey')->assertRedirect('https://example.com/upper');
         $this->get('/casekey')->assertRedirect('https://example.com/lower');
+    }
+
+    public function test_short_code_status_reports_state_without_recording_a_click(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        Link::factory()->create(['short_code' => 'LiveCode']);
+        Link::factory()->create(['short_code' => 'OffCode', 'is_active' => false]);
+
+        $this->getJson('/api/v1/short-codes/LiveCode/status')->assertOk()->assertJsonPath('data.state', 'ok');
+        $this->getJson('/api/v1/short-codes/OffCode/status')->assertOk()->assertJsonPath('data.state', 'disabled');
+        $this->getJson('/api/v1/short-codes/NoSuchCode/status')->assertOk()->assertJsonPath('data.state', 'missing');
+        \Illuminate\Support\Facades\Queue::assertNothingPushed();
     }
 
     public function test_users_cannot_access_each_others_links(): void

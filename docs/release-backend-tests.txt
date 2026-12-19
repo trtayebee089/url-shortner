@@ -1,0 +1,132 @@
+
+   PASS  Tests\Feature\AdminSecurityTest
+  ✓ ordinary users cannot access admin endpoints                                                                 0.45s  
+  ✓ admin disable is server authorized and invalidates cache                                                     0.07s  
+  ✓ scoped tokens cannot escalate to account or admin actions                                                    0.02s  
+
+   PASS  Tests\Feature\AnalyticsTest
+  ✓ incoming short url utm parameters are recorded                                                               0.03s  
+  ✓ click job records privacy limited event and aggregates                                                       0.02s  
+  ✓ owner can read analytics                                                                                     0.03s  
+  ✓ account analytics aggregates only the authenticated users links                                              0.03s  
+  ✓ qr endpoint returns svg                                                                                      0.04s  
+  ✓ duplicate event is idempotent and repeat visitor is not double counted                                       0.02s  
+  ✓ malformed event fails and deleted link is ignored                                                            0.02s  
+  ✓ analytics and qr are not accessible cross user                                                               0.02s  
+
+   PASS  Tests\Feature\ApiSurfaceTest
+  ✓ registration validation and verification resend contracts                                                    0.04s  
+  ✓ dashboard only aggregates the authenticated users links                                                      0.02s  
+  ✓ profile email change requires reverification and password change revokes other tokens                        0.03s  
+  ✓ api tokens are listed without secrets and cannot be revoked cross user                                       0.02s  
+  ✓ abuse reporting and admin read endpoints follow the documented schema                                        0.04s  
+
+   PASS  Tests\Feature\AuthApiTest
+  ✓ user can register and receives token                                                                         0.03s  
+  ✓ user can login and invalid credentials are rejected                                                          0.02s  
+  ✓ inactive user cannot login                                                                                   0.02s  
+  ✓ existing token cannot bypass disabled account                                                                0.02s  
+  ✓ signed email verification link marks account verified                                                        0.02s  
+  ✓ invalid and expired email verification links are rejected                                                    0.05s  
+  ✓ password reset request is neutral for unknown accounts                                                       0.22s  
+  ✓ password reset changes password and revokes existing tokens                                                  0.02s  
+  ✓ invalid and expired password reset tokens are rejected                                                       0.44s  
+  ✓ logout revokes only the current persisted token                                                              0.02s  
+  ✓ registration queues verification without waiting for mail transport                                          0.16s  
+  ✓ queued verification skips users who verified before delivery                                                 0.02s  
+
+   PASS  Tests\Feature\BillingManagementTest
+  ✓ management requires superadmin active verified account and token scope                                       0.04s  
+  ✓ manual subscription payment history expiry and cancellation                                                  0.04s  
+  ✓ customer cannot edit admins and suspension revokes tokens                                                    0.02s  
+  ✓ public pricing hides private and archived plans and checkout is disabled                                     0.02s  
+  ✓ default plan is protected and link limit is enforced without deleting links                                  0.02s  
+  ✓ billing history is scoped and internal notes are hidden                                                      0.03s  
+  ✓ stripe webhook rejects forged and expired signatures and is idempotent                                       0.04s  
+  ✓ console provisions owner without replacing existing password                                                 0.02s  
+
+   PASS  Tests\Feature\BioPageTest
+  ✓ username rules reservations and case insensitive claims                                                      0.04s  
+  ✓ database constraints enforce claim and single page                                                           0.02s  
+  ✓ draft isolation publish idempotency and unpublish                                                            0.06s  
+  ✓ revision model rejects mutation                                                                              0.03s  
+  ✓ account and token boundaries                                                                                 0.04s  
+  ✓ unsafe documents unknown versions and retired keys                                                           0.04s  
+  ✓ page events are private idempotent and day scoped                                                            0.04s  
+  ✓ upload validation reencoding and published avatar isolation                                                  0.07s  
+  ✓ reports suspension restore and account disable revoke cached pages                                           0.54s  
+  ✓ flag and queue outage do not break shortener or navigation                                                   0.04s  
+  ✓ hidden actions bots heads and owner views are excluded                                                       0.04s  
+  ✓ retention preserves daily aggregates and applies dhaka day                                                   0.03s  
+  ✓ unsafe colors and avatar path spoofing are rejected                                                          0.03s  
+
+   PASS  Tests\Feature\ClickTrackingFlowTest
+  ✓ public redirects are recorded by the database worker and reported by the api                                 0.04s  
+
+   PASS  Tests\Feature\LinkApiTest
+  ✓ authenticated user can create manage and delete a link                                                       0.03s  
+  ✓ aliases are unique and reserved aliases are rejected                                                         0.02s  
+  ✓ alias update collision returns validation error                                                              0.02s  
+  ✓ random code collision is retried against the database constraint                                             0.02s  
+  ✓ anonymous creation uses the public short url domain and remains redirectable                                 0.02s  
+  ✓ long urls are rejected and query strings are preserved                                                       0.02s  
+  ✓ unicode domains and encoded paths are preserved                                                              0.02s  
+  ✓ anonymous creation is rate limited                                                                           0.02s  
+  ✓ malicious protocols and embedded credentials are rejected                                                    0.03s  
+  ✓ alias validation rejects route collisions and unsafe values                                                  0.03s  
+  ✓ aliases are case sensitive                                                                                   0.02s  
+  ✓ users cannot access each others links                                                                        0.02s  
+  ✓ anonymous creation can be disabled                                                                           0.02s  
+  ✓ authenticated creation preserves account and token security                                                  0.02s  
+  ✓ invalid bearer token is not downgraded to anonymous creation                                                 0.01s  
+
+   PASS  Tests\Feature\RateLimitTest
+  ✓ login rate limit is applied to the route                                                                     0.03s  
+  ✓ registration and password reset rate limits are applied                                                      0.24s  
+  ✓ authenticated creation and global api rate limits are applied                                                0.02s  
+  ✓ analytics rate limit is applied per authenticated user                                                       0.02s  
+  ✓ abuse report rate limit is applied per ip                                                                    0.02s  
+
+   PASS  Tests\Feature\RedirectTest
+  ✓ active link redirects and queues analytics                                                                   0.02s  
+  ✓ incoming query parameters are appended before the destination fragment                                       0.01s  
+  ✓ missing disabled and expired links are handled                                                               0.02s  
+  ✓ link updates invalidate redirect cache                                                                       0.02s  
+  ✓ cache corruption falls back to database                                                                      0.02s  
+  ✓ unsafe or malformed cached metadata is never redirected                                                      0.02s  
+  ✓ unicode destination remains cacheable and redirectable                                                       0.02s  
+  ✓ negative cache is invalidated when alias is created                                                          0.02s  
+  ✓ alias change invalidates old and preexisting new cache keys                                                  0.02s  
+  ✓ disable and delete invalidate cached redirects                                                               0.02s  
+  ✓ cache client failures are swallowed by the cache adapter                                                     0.01s  
+  ✓ redis outage falls back to database resolution                                                               0.02s  
+  ✓ queue outage does not block a valid redirect                                                                 0.02s  
+  ✓ malformed short codes do not reach redirect resolution                                                       0.02s  
+
+   PASS  Tests\Feature\SocialAuthTest
+  ✓ real socialite drivers build google and apple authorization redirects                                        0.02s  
+  ✓ google creates a user and issues the normal sanctum token                                                    0.03s  
+  ✓ google code is exchanged by socialite and token can access dashboard                                         0.03s  
+  ✓ missing google configuration logs only key names in development                                              0.02s  
+  ✓ google links an existing email password user                                                                 0.02s  
+  ✓ apple creates a user from private relay email                                                                0.03s  
+  ✓ returning apple user can sign in without name or email                                                       0.02s  
+  ✓ apple links an existing verified email account                                                               0.02s  
+  ✓ missing configuration invalid state and unverified email fail closed                                         0.02s  
+  ✓ provider error and cancelled callback are safe                                                               0.02s  
+  ✓ provider exception does not create or sign in a user                                                         0.02s  
+
+   PASS  Tests\Feature\StaffAccessTest
+  ✓ only superadmin can manage staff and role definitions                                                        0.06s  
+  ✓ assigning or removing staff access revokes tokens and preserves password                                     0.03s  
+  ✓ superadmin accounts cannot be demoted suspended or created via ui                                            0.02s  
+  ✓ manager can manage customers but cannot change pricing payments or roles                                     0.03s  
+  ✓ viewer can read but cannot mutate and support cannot read billing                                            0.02s  
+  ✓ custom roles validate permissions and revoke assigned sessions when edited                                   0.03s  
+  ✓ new users receive setup emails and are not automatically verified                                            0.24s  
+  ✓ reset links use resolved frontend configuration                                                              0.02s  
+  ✓ existing admins keep their original permissions during migration                                             0.02s  
+
+  Tests:    104 passed (782 assertions)
+  Duration: 5.10s
+

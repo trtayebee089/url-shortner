@@ -6,6 +6,7 @@ use App\Jobs\RecordLinkClick;
 use App\Models\Link;
 use App\Models\LinkClick;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -110,8 +111,40 @@ class AnalyticsTest extends TestCase
         $this->get("/api/v1/links/{$link->id}/qr")->assertForbidden();
     }
 
+    public function test_visitors_are_deduplicated_across_links_and_dhaka_days(): void
+    {
+        $owner = User::factory()->create();
+        $first = Link::factory()->for($owner)->create(['short_code' => 'FirstDhaka']);
+        Link::factory()->for($owner)->create(['short_code' => 'SecondDhaka']);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-30T17:59:59Z'));
+        $this->get('/FirstDhaka')->assertRedirect();
+        $this->travelTo(CarbonImmutable::parse('2026-11-30T18:00:00Z'));
+        $this->get('/FirstDhaka')->assertRedirect();
+        $this->get('/SecondDhaka')->assertRedirect();
+        $this->get('/SecondDhaka', ['User-Agent' => 'Another browser'])->assertRedirect();
+        (new RecordLinkClick($first->id, [...$this->context(), 'visitor_seed' => null]))->handle();
+
+        Sanctum::actingAs($owner, ['*']);
+        $this->getJson('/api/v1/analytics?period=7d')->assertOk()
+            ->assertJsonPath('data.timezone', 'Asia/Dhaka')
+            ->assertJsonPath('data.total_clicks', 5)
+            ->assertJsonPath('data.unique_clicks', 2)
+            ->assertJsonPath('data.timeline.5', ['date' => '2026-11-30', 'clicks' => 1, 'unique_clicks' => 1])
+            ->assertJsonPath('data.timeline.6', ['date' => '2026-12-01', 'clicks' => 4, 'unique_clicks' => 2])
+            ->assertJsonPath('data.unidentified_visits', 1);
+        $this->getJson("/api/v1/links/{$first->id}/analytics?period=7d")->assertOk()
+            ->assertJsonPath('data.total_clicks', 3)
+            ->assertJsonPath('data.unique_clicks', 1);
+        $this->getJson('/api/v1/dashboard')->assertOk()
+            ->assertJsonPath('data.total_clicks', 5)
+            ->assertJsonPath('data.unique_visitors', 2)
+            ->assertJsonPath('data.clicks_today', 4)
+            ->assertJsonPath('data.clicks_this_month', 4);
+    }
+
     private function context(): array
     {
-        return ['event_id' => (string) Str::uuid(), 'clicked_at' => now()->toIso8601String(), 'visitor_hash' => str_repeat('a', 64), 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0', 'referer' => 'https://search.example/result', 'country' => 'BD', 'region' => null, 'city' => null];
+        return ['event_id' => (string) Str::uuid(), 'clicked_at' => now()->toIso8601String(), 'visitor_hash' => str_repeat('a', 64), 'visitor_seed' => str_repeat('b', 64), 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0', 'referer' => 'https://search.example/result', 'country' => 'BD', 'region' => null, 'city' => null];
     }
 }

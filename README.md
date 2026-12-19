@@ -1,11 +1,11 @@
 # 247URL
 
-Production-oriented URL shortening SaaS foundation built with Nuxt 3, Vue 3, TypeScript, Tailwind CSS, Laravel 12, Sanctum, MySQL 8, and Redis.
+Production-oriented URL shortening SaaS foundation built with Nuxt 4, Vue 3, TypeScript, Tailwind CSS, Laravel 12, Sanctum, MySQL 8, and Redis.
 
 ## Requirements
 
 - Docker 24+ and Docker Compose v2 (recommended), or
-- PHP 8.3+, Composer 2, MySQL 8, Redis 7, Node.js 22.22+, and npm 10+
+- PHP 8.4+, Composer 2, MySQL 8, Redis 7, Node.js 22.22.3+ (or 24.15+), and npm 10+
 
 ## Repository
 
@@ -99,7 +99,7 @@ Run one request after clearing `short-link:TestCode` to observe a cache miss, th
 ## Production deployment
 
 1. **DNS and TLS:** point `example.com` and `api.example.com` to the server. Optionally point a separate short domain to the same redirect Nginx block. Issue certificates with Certbot or your managed edge and enable renewal.
-2. **Runtime:** install Nginx, PHP 8.3 FPM with `intl`, `pdo_mysql`, `pcntl`, `bcmath`, `opcache`, and XML extensions, MySQL 8, Redis 7, Node 22, Composer, and Supervisor or systemd.
+2. **Runtime:** install Nginx, PHP 8.4 FPM with `intl`, `pdo_mysql`, `pcntl`, `bcmath`, `opcache`, and XML extensions, MySQL 8, Redis 7, Node 22, Composer, and Supervisor or systemd.
 3. **Release:** deploy to a versioned release directory, run `composer install --no-dev --classmap-authoritative`, `npm ci`, and `npm run build`. Symlink only `backend/storage` and environment files as shared state.
 4. **Laravel:** set `APP_ENV=production`, `APP_DEBUG=false`, production URLs, MySQL with binary short-code collation, Redis cache/queue, real SMTP, exact CORS origins, a dedicated analytics hash key, trusted proxies/geo policy, secure sessions, retention, rate limits, and reserved aliases. Run `php artisan migrate --force`, then `php artisan config:cache`, `route:cache`, and `view:cache`.
 5. **Nuxt:** run `.output/server/index.mjs` as a restricted systemd user with `NODE_ENV=production`, `HOST=127.0.0.1`, `PORT=3000`, `NUXT_API_BASE`, `NUXT_PUBLIC_API_BASE`, public site URL, and short domain. Restart it atomically after each release.
@@ -130,3 +130,13 @@ Required manual production values include `APP_KEY`, `APP_URL`, `FRONTEND_URL`, 
 - Anonymous shortening, location storage, domains, limits, aliases, retention, and code length are environment-driven.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [API.md](API.md), and [SECURITY.md](SECURITY.md) for implementation detail.
+
+## Link-in-Bio free beta
+
+The local implementation adds one published profile at `/@username` per verified active account, with drafts, an editor/preview, themes, QR sharing, separate analytics and staff moderation. Enable through the server-side `BIO_PAGES_ENABLED` flag after configuration and migrations; it defaults to false. The shortener and existing billing remain independent.
+
+See [BIO_PAGE.md](BIO_PAGE.md) for schema/API/setup/storage/queue/deployment details, and [the delivery report](docs/BIO-DELIVERY-REPORT.md) for measured test results and remaining release checks. `support@247.bd` is the shared support/abuse inbox confirmed by the owner.
+
+Run the built-app browser suite with `cd frontend`, `npm run build`, `npx playwright install chromium`, then `npm run test:bio:e2e`. It uses isolated temporary SQLite/database queues on ports 3017/8017/8018. No real .env or production data is used. Preserve Laravel storage across releases; Compose mounts a named backend-storage volume. Native OG rendering dependencies must be installed/built on the target OS.
+
+Current release verification: [Release readiness — 3 November 2026](docs/RELEASE-READINESS-2026-11-03.md).

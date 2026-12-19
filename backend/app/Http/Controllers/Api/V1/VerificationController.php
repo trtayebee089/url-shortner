@@ -24,7 +24,7 @@ class VerificationController extends Controller
         $proof = Str::random(64);
         Cache::put('email-verification-proof:'.hash('sha256', $proof), true, now()->addMinutes(10));
 
-        return redirect()->away(rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/').'/login?verified=1&proof='.$proof);
+        return redirect()->away(rtrim((string) config('shortener.frontend_url'), '/').'/login?verified=1&proof='.$proof);
     }
 
     public function consumeProof(Request $request): JsonResponse

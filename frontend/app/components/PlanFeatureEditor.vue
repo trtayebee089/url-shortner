@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { FeatureDefinition, PricingFeature } from '~/types/billing'
+const props = defineProps<{ modelValue: PricingFeature[]; catalog: Record<string, FeatureDefinition> }>()
+const emit = defineEmits<{ 'update:modelValue': [PricingFeature[]] }>()
+function add() {
+  const key = Object.keys(props.catalog).find(key => !props.modelValue.some(row => row.key === key))
+  const definition = key ? props.catalog[key] : undefined
+  emit('update:modelValue', [...props.modelValue, { key: key || `custom_${Date.now()}`, label: definition?.label || 'New feature', group: definition?.group || 'More features', value: '', included: true }])
+}
+function update(index: number, field: keyof PricingFeature, value: string | boolean) {
+  const rows = props.modelValue.map(row => ({ ...row }))
+  Object.assign(rows[index]!, { [field]: value })
+  if (field === 'key' && typeof value === 'string' && props.catalog[value]) Object.assign(rows[index]!, { label: props.catalog[value].label, group: props.catalog[value].group })
+  emit('update:modelValue', rows)
+}
+function move(index: number, direction: number) {
+  const rows = [...props.modelValue], destination = index + direction
+  if (destination < 0 || destination >= rows.length) return
+  ;[rows[index], rows[destination]] = [rows[destination]!, rows[index]!]
+  emit('update:modelValue', rows)
+}
+</script>
+<template><fieldset class="rounded-xl border border-border p-4"><legend class="px-2 text-sm font-semibold">Feature list & comparison table</legend><p class="mb-4 text-xs leading-relaxed text-text-muted">Edit labels, groups and values. Use the same capability key across plans to align comparison rows. The first included rows appear on plan cards. Unimplemented and custom capabilities automatically show UPCOMING; hiding a row does not change account permissions.</p><div v-for="(feature,index) in modelValue" :key="index" class="mb-4 rounded-lg border border-border bg-surface2 p-3"><div class="mb-3 flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-xs"><input type="checkbox" :checked="feature.included" :aria-label="`Include feature ${index+1}`" @change="update(index,'included',($event.target as HTMLInputElement).checked)">Included in this plan</label><span class="rounded px-2 py-1 text-[9px] font-bold" :class="catalog[feature.key]?.implemented?'bg-success-bg text-success':'bg-warning-bg text-warning'">{{ catalog[feature.key]?.implemented?'AVAILABLE':'UPCOMING' }}</span></div><div class="grid gap-3 sm:grid-cols-2"><label class="label text-xs">Capability<select :value="catalog[feature.key]?feature.key:'custom'" class="input mt-1" :aria-label="`Feature ${index+1} capability`" @change="update(index,'key',($event.target as HTMLSelectElement).value==='custom'?`custom_${Date.now()}`:($event.target as HTMLSelectElement).value)"><option v-for="(definition,key) in catalog" :key="key" :value="key">{{ definition.label }}</option><option value="custom">Custom · upcoming</option></select></label><label class="label text-xs">Comparison key<input :value="feature.key" class="input mt-1" :aria-label="`Feature ${index+1} key`" pattern="[a-z][a-z0-9_]*" maxlength="80" required @input="update(index,'key',($event.target as HTMLInputElement).value)"></label><label class="label text-xs">Feature label<input :value="feature.label" class="input mt-1" :aria-label="`Feature ${index+1} label`" maxlength="180" required @input="update(index,'label',($event.target as HTMLInputElement).value)"></label><label class="label text-xs">Group<input :value="feature.group" class="input mt-1" :aria-label="`Feature ${index+1} group`" maxlength="80" required @input="update(index,'group',($event.target as HTMLInputElement).value)"></label><label class="label text-xs sm:col-span-2">Value or limit · optional<input :value="feature.value || ''" class="input mt-1" :aria-label="`Feature ${index+1} value`" maxlength="100" placeholder="Example: Standard analytics" @input="update(index,'value',($event.target as HTMLInputElement).value)"></label></div><div class="mt-3 flex justify-end gap-3"><button type="button" class="text-xs" :disabled="index===0" :aria-label="`Move feature ${index+1} up`" @click="move(index,-1)">↑ Up</button><button type="button" class="text-xs" :disabled="index===modelValue.length-1" :aria-label="`Move feature ${index+1} down`" @click="move(index,1)">↓ Down</button><button type="button" class="text-xs text-danger" :aria-label="`Remove feature ${index+1}`" @click="emit('update:modelValue',modelValue.filter((_,i)=>i!==index))">Remove</button></div></div><button type="button" class="btn-secondary w-full" :disabled="modelValue.length>=60" @click="add">+ Add comparison feature</button></fieldset></template>

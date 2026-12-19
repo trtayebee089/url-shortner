@@ -1,16 +1,33 @@
 <script setup lang="ts">
+import type { WorkspaceIconName } from './WorkspaceIcon.vue'
 defineProps<{ mobile?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
-const route = useRoute()
-const { user, logout } = useAuth()
-const groups = [
-  { label: '', items: [{ to: '/dashboard', label: 'Overview', icon: '▦' }, { to: '/dashboard/links', label: 'Links', icon: '↗' }, { to: '/dashboard/analytics', label: 'Analytics', icon: '⌁' }] },
-  { label: 'Workspace', items: [{ to: '/dashboard/domains', label: 'Domains', icon: '◎' }, { to: '/dashboard/api', label: 'API', icon: '⌘' }] },
-  { label: 'Management', items: [{ to: '/dashboard/settings', label: 'Settings', icon: '⚙' }] },
-]
-const active = (to: string) => to === '/dashboard' ? route.path === to : route.path.startsWith(to)
-const initials = computed(() => user.value?.name?.split(/\s+/).map(v => v[0]).slice(0, 2).join('').toUpperCase() || 'U')
+const route = useRoute(), { user, logout } = useAuth(), { pages, home } = useAccess()
+const { enabled: bioEnabled, load: loadBio } = useBioCapability()
+onMounted(loadBio)
+type NavItem = { to: string; label: string; icon: WorkspaceIconName }
+const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
+ {label:'Create',items:[{to:'/dashboard',label:'Home',icon:'home'},...(bioEnabled.value ? [{to:'/dashboard/bio',label:'My page',icon:'page'},{to:'/dashboard/bio?section=appearance',label:'Design',icon:'design'},{to:'/dashboard/bio-insights',label:'Insights',icon:'insights'},{to:'/dashboard/share',label:'Share & QR',icon:'share'}] as NavItem[]:[])]},
+ {label:'Grow',items:[{to:'/dashboard/connections',label:'Connections',icon:'connections'},{to:'/dashboard/tracking',label:'Tracking',icon:'tracking'},{to:'/templates',label:'Templates',icon:'templates'}]},
+ {label:'Short links',items:[{to:'/dashboard/links',label:'All short links',icon:'links'},{to:'/dashboard/analytics',label:'Link analytics',icon:'analytics'},{to:'/dashboard/domains',label:'Domains',icon:'domains'},{to:'/dashboard/api',label:'Developer API',icon:'api'}]},
+ {label:'Account',items:[{to:'/dashboard/billing',label:'Billing',icon:'billing'},{to:'/dashboard/settings',label:'Settings',icon:'settings'},{to:'/help',label:'Help center',icon:'help'}]},
+])
+function active(to:string) { if(to.includes('?'))return route.path==='/dashboard/bio'&&route.query.section==='appearance';if(to==='/dashboard/bio')return route.path===to&&route.query.section!=='appearance';return to==='/dashboard'?route.path===to:route.path===to||route.path.startsWith(to+'/') }
+const initials = computed(()=>user.value?.name?.split(/\s+/).map(v=>v[0]).slice(0,2).join('').toUpperCase()||'U')
 </script>
 <template>
-  <aside class="flex h-full w-52 flex-col border-r border-border bg-surface"><div class="flex h-[60px] shrink-0 items-center justify-between border-b border-border px-4"><AppLogo size="sm"/><button v-if="mobile" class="grid size-7 place-items-center text-text-muted" aria-label="Close navigation" @click="emit('close')">×</button></div><nav class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4" aria-label="Dashboard navigation"><div v-for="group in groups" :key="group.label || 'primary'"><p v-if="group.label" class="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-text-muted">{{ group.label }}</p><div class="flex flex-col gap-0.5"><NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition" :class="active(item.to) ? 'bg-brand-light font-medium text-brand' : 'text-text-secondary hover:bg-surface2 hover:text-text-primary'" :aria-current="active(item.to) ? 'page' : undefined" @click="emit('close')"><span class="w-4 text-center" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}</NuxtLink></div></div></nav><div class="border-t border-border p-3"><NuxtLink to="/dashboard/profile" class="flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-surface2" @click="emit('close')"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-brand-mid bg-brand-light text-[10px] font-bold text-brand">{{ initials }}</span><span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold">{{ user?.name }}</span><span class="block truncate text-[10px] text-text-muted">{{ user?.email }}</span></span></NuxtLink><button type="button" class="mt-1 w-full rounded-md px-2.5 py-2 text-left text-xs text-text-muted hover:bg-surface2 hover:text-text-primary" @click="logout">Sign out</button></div></aside>
+  <aside class="workspace-sidebar">
+    <div class="workspace-brand"><AppLogo class="creator-logo" /><button v-if="mobile" aria-label="Close navigation" @click="emit('close')">×</button></div>
+    <nav aria-label="Dashboard navigation">
+      <NuxtLink v-if="pages.length" :to="home" class="workspace-admin" @click="emit('close')"><WorkspaceIcon name="admin" />Administration<span aria-hidden="true">↗</span></NuxtLink>
+      <div v-for="group in groups" :key="group.label" class="workspace-nav-group">
+        <p>{{ group.label }}</p>
+        <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" :class="{active:active(item.to)}" :aria-current="active(item.to)?'page':undefined" @click="emit('close')"><WorkspaceIcon :name="item.icon" />{{ item.label }}</NuxtLink>
+      </div>
+    </nav>
+    <div class="workspace-sidebar-bottom">
+      <NuxtLink to="/dashboard/profile" title="Your profile" @click="emit('close')"><span class="workspace-user-avatar">{{ initials }}</span><span><strong>{{ user?.name || 'My workspace' }}</strong><small>{{ user?.email }}</small></span></NuxtLink>
+      <button type="button" aria-label="Sign out" title="Sign out" @click="logout"><WorkspaceIcon name="signout" /></button>
+    </div>
+  </aside>
 </template>

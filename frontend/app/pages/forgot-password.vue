@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoPage('Reset password', 'Request a secure password reset link for your 247URL account.', '/forgot-password')
+useSeoPage('Reset password', 'Request a secure password reset link for your 247.bd account.', '/forgot-password', { noindex: true })
 const email=ref(''); const loading=ref(false); const complete=ref(false); const error=ref(''); const {request}=useApi()
 async function submit(){loading.value=true;error.value='';try{await request('auth/forgot-password',{method:'POST',body:{email:email.value}});complete.value=true}catch(e:any){error.value=e?.data?.message||'Unable to request a reset link.'}finally{loading.value=false}}
 </script>

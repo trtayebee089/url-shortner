@@ -35,7 +35,11 @@ class RecordLinkClick implements ShouldQueue
             return;
         }
 
-        $clickedAt = now()->parse($clickedAtValue);
+        $clickedAt = now()->parse($clickedAtValue)->utc();
+        $visitorSeed = $this->context['visitor_seed'] ?? null;
+        $visitorKey = is_string($visitorSeed) && strlen($visitorSeed) === 64
+            ? hash_hmac('sha256', $link->user_id === null ? 'link:'.$link->id : 'owner:'.$link->user_id, $visitorSeed)
+            : null;
         $userAgent = $this->context['user_agent'] ?? '';
         $analyticsDestination = is_string($this->context['destination_url'] ?? null)
             ? $this->context['destination_url']
@@ -51,13 +55,14 @@ class RecordLinkClick implements ShouldQueue
         $referrerHost = $referrerHost ? Str::lower(Str::limit($referrerHost, 255, '')) : null;
         [$device, $browser, $os] = $this->classifyUserAgent($userAgent);
 
-        DB::transaction(function () use ($eventId, $visitorHash, $link, $clickedAt, $utm, $referrerHost, $device, $browser, $os) {
+        DB::transaction(function () use ($eventId, $visitorHash, $visitorKey, $link, $clickedAt, $utm, $referrerHost, $device, $browser, $os) {
             $now = now();
             $inserted = DB::table('link_clicks')->insertOrIgnore([
                 'event_id' => $eventId,
                 'link_id' => $link->id,
                 'clicked_at' => $clickedAt,
                 'visitor_hash' => $visitorHash,
+                'visitor_key' => $visitorKey,
                 'referrer_host' => $referrerHost,
                 'country_code' => $this->context['country'] ?? null,
                 'region' => $this->context['region'] ?? null,

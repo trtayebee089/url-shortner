@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
+        if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement('ALTER TABLE links MODIFY short_code VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL');
             DB::statement('ALTER TABLE links MODIFY custom_alias VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL');
         }

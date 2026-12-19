@@ -1,0 +1,2 @@
+<script setup lang="ts">definePageMeta({layout:'dashboard',middleware:'auth'});useSeoMeta({title:'Connections',robots:'noindex, nofollow'})</script>
+<template><div class="dashboard-page"><p class="workspace-kicker">YOUR WORLD, CONNECTED</p><h1 class="page-title">Connections</h1><p class="mt-3 mb-7 text-text-secondary">Choose a platform, then add its profile link in your page editor.</p><CreatorConnections /></div></template>

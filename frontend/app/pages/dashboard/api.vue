@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({layout:'dashboard',middleware:'auth'});useSeoPage('API tokens','Create and revoke scoped 247URL API tokens.','/dashboard/api')
+definePageMeta({layout:'dashboard',middleware:'auth'});useSeoPage('API tokens','Create and revoke scoped 247.bd API tokens.','/dashboard/api')
 interface Token{id:number;name:string;last_used_at:string|null;expires_at:string|null;created_at:string}
 const {request}=useApi();const tokens=ref<Token[]>([]);const name=ref('');const newToken=ref('');const error=ref('');const loading=ref(false);const {show}=useToast()
 const format=(value:string|null)=>value?new Intl.DateTimeFormat('en',{dateStyle:'medium'}).format(new Date(value)):'Never'

@@ -13,3 +13,5 @@ Schedule::command('analytics:prune')->dailyAt('02:15')->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->weekly()->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('queue:monitor '.config('queue.default').':analytics --max=1000')->everyMinute()->withoutOverlapping();
+
+Schedule::command('bio:prune')->dailyAt('02:45')->timezone('Asia/Dhaka')->withoutOverlapping();

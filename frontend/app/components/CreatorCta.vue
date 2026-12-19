@@ -1,0 +1,1 @@
+<template><section class="creator-page-cta"><p>YOUR NEXT CHAPTER STARTS HERE</p><h2>Make space for <br>everything you are.</h2><NuxtLink to="/dashboard/bio" class="creator-button lime-button">Create your bio page <span aria-hidden="true">↗</span></NuxtLink></section></template>

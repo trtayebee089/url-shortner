@@ -1,0 +1,4 @@
+<script setup lang="ts">
+withDefaults(defineProps<{ color?: string; name?: string; bio?: string; links?: string[]; dark?: boolean }>(), { color: '#e9c0e9', name: 'Your next chapter', bio: 'Everything I create, all in one place.', links: () => ['Explore my latest work', 'Find me on social', 'Let’s connect'] })
+</script>
+<template><div class="creator-sample" :style="{ background: color, color: dark ? '#fff' : '#252b22' }"><span class="sample-corner" aria-hidden="true">···</span><img src="/images/creator-portrait.webp" alt="" class="sample-avatar" width="90" height="90" /><strong>{{ name }}</strong><p>{{ bio }}</p><span class="sample-socials" aria-hidden="true">◎ &nbsp; ▷ &nbsp; ♫ &nbsp; ↗</span><span v-for="(link, i) in links" :key="link" class="sample-link" :style="{ color: '#252b22' }">{{ link }} <span aria-hidden="true">{{ i === 0 ? '✳' : '↗' }}</span></span><span class="sample-brand"><BrandImage size="sm" /></span><small>Example page</small></div></template>

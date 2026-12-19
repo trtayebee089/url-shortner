@@ -5,15 +5,27 @@ use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\ApiTokenController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BioAvatarController;
+use App\Http\Controllers\Api\V1\BioModerationController;
+use App\Http\Controllers\Api\V1\BioPageController;
+use App\Http\Controllers\Api\V1\BioPublicController;
+use App\Http\Controllers\Api\V1\CustomerTrackingController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\LinkController;
+use App\Http\Controllers\Api\V1\ManagementController;
+use App\Http\Controllers\Api\V1\PackageFeedController;
+use App\Http\Controllers\Api\V1\PlatformSettingsController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\QrCodeController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
+use App\Http\Controllers\Api\V1\StaffAccessController;
 use App\Http\Controllers\Api\V1\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:api')->group(function () {
+    Route::get('plans', [BillingController::class, 'plans']);
     Route::prefix('auth')->group(function () {
         Route::get('google', [SocialAuthController::class, 'redirect'])->defaults('provider', 'google')->middleware('throttle:social-auth');
         Route::get('{provider}/redirect', [SocialAuthController::class, 'redirect'])->whereIn('provider', ['google', 'apple'])->middleware('throttle:social-auth');
@@ -35,6 +47,57 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::post('abuse-reports', [AbuseReportController::class, 'store'])->middleware('throttle:abuse-reports');
 
     Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+        Route::get('tracking-settings', [CustomerTrackingController::class, 'show'])->middleware('abilities:account:manage');
+        Route::put('tracking-settings', [CustomerTrackingController::class, 'update'])->middleware(['abilities:account:manage', 'throttle:30,1']);
+        Route::prefix('billing')->middleware('abilities:account:manage')->group(function () {
+            Route::get('/', [BillingController::class, 'show']);
+            Route::get('invoices', [InvoiceController::class, 'customerIndex']);
+            Route::get('invoices/{invoice}/download', [InvoiceController::class, 'customerDownload'])->middleware('throttle:30,1');
+            Route::get('receipt', [BillingController::class, 'receipt'])->middleware('throttle:30,1');
+            Route::post('checkout', [BillingController::class, 'checkout'])->middleware('throttle:auth');
+            Route::post('portal', [BillingController::class, 'portal'])->middleware('throttle:auth');
+        });
+        Route::prefix('management')->middleware(['abilities:admin'])->controller(ManagementController::class)->group(function () {
+            Route::prefix('invoices')->middleware('superadmin')->controller(InvoiceController::class)->group(function () {
+                Route::get('/', 'index');
+                Route::post('/', 'store');
+                Route::get('customers', 'recipientsIndex');
+                Route::get('customers/{user}', 'recipient');
+                Route::get('{invoice}', 'show');
+                Route::put('{invoice}', 'update');
+                Route::post('{invoice}/issue', 'issue');
+                Route::post('{invoice}/send', 'send')->middleware('throttle:10,1');
+                Route::post('{invoice}/paid', 'markPaid');
+                Route::post('{invoice}/void', 'void');
+                Route::get('{invoice}/download', 'download')->middleware('throttle:30,1');
+            });
+            Route::get('staff', [StaffAccessController::class, 'index'])->middleware('superadmin');
+            Route::get('settings', [PlatformSettingsController::class, 'index'])->middleware('superadmin');
+            Route::put('settings/{section}', [PlatformSettingsController::class, 'update'])->middleware('superadmin');
+            Route::post('settings/branding/{kind}', [PlatformSettingsController::class, 'upload'])->middleware(['superadmin', 'throttle:10,1']);
+            Route::delete('settings/branding/{kind}', [PlatformSettingsController::class, 'resetImage'])->middleware('superadmin');
+            Route::post('staff', [StaffAccessController::class, 'create'])->middleware(['superadmin', 'throttle:auth']);
+            Route::patch('staff/{user}', [StaffAccessController::class, 'update'])->middleware('superadmin');
+            Route::post('staff/{user}/setup', [StaffAccessController::class, 'setup'])->middleware(['superadmin', 'throttle:auth']);
+            Route::get('roles', [StaffAccessController::class, 'roles'])->middleware('superadmin');
+            Route::post('roles', [StaffAccessController::class, 'saveRole'])->middleware('superadmin');
+            Route::put('roles/{role}', [StaffAccessController::class, 'saveRole'])->middleware('superadmin');
+            Route::get('overview', 'overview')->middleware('management.permission:overview.view');
+            Route::get('customers', 'customers')->middleware('management.permission:customers.view');
+            Route::get('customers/{user}', 'customer')->middleware('management.permission:customers.view');
+            Route::patch('customers/{user}', 'updateCustomer')->middleware('management.permission:customers.manage');
+            Route::post('customers/{user}/password-reset', 'resetPassword')->middleware(['management.permission:customers.manage', 'throttle:auth']);
+            Route::get('plans', 'plans')->middleware('management.permission:plans.view');
+            Route::post('plans', 'savePlan')->middleware('management.permission:plans.manage');
+            Route::put('plans/{plan}', 'savePlan')->middleware('management.permission:plans.manage');
+            Route::get('subscriptions', 'subscriptions')->middleware('management.permission:subscriptions.view');
+            Route::post('subscriptions', 'assign')->middleware('management.permission:subscriptions.manage');
+            Route::post('subscriptions/{subscription}/cancel', 'cancel')->middleware('management.permission:subscriptions.manage');
+            Route::get('payments', 'payments')->middleware('management.permission:payments.view');
+            Route::post('payments', 'recordPayment')->middleware('management.permission:payments.manage');
+            Route::post('payments/{payment}/void', 'voidPayment')->middleware('management.permission:payments.manage');
+            Route::get('audit', 'audit')->middleware('management.permission:audit.view');
+        });
         Route::get('dashboard', DashboardController::class)->middleware('ability:links:read,analytics:read');
         Route::get('analytics', [AnalyticsController::class, 'index'])->middleware(['abilities:analytics:read', 'throttle:analytics']);
         Route::get('links', [LinkController::class, 'index'])->middleware('abilities:links:read');
@@ -49,12 +112,46 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('api-tokens', [ApiTokenController::class, 'store'])->middleware('abilities:account:manage');
         Route::delete('api-tokens/{token}', [ApiTokenController::class, 'destroy'])->middleware('abilities:account:manage');
 
-        Route::prefix('admin')->middleware(['abilities:admin', 'admin'])->group(function () {
-            Route::get('stats', [AdminController::class, 'stats']);
-            Route::get('users', [AdminController::class, 'users']);
-            Route::get('links', [AdminController::class, 'links']);
-            Route::get('abuse-reports', [AdminController::class, 'reports']);
-            Route::post('links/{link}/disable', [AdminController::class, 'disable']);
+        Route::prefix('admin')->middleware(['abilities:admin'])->group(function () {
+            Route::get('stats', [AdminController::class, 'stats'])->middleware('management.permission:overview.view');
+            Route::get('users', [AdminController::class, 'users'])->middleware('management.permission:customers.view');
+            Route::get('links', [AdminController::class, 'links'])->middleware('management.permission:moderation.view');
+            Route::get('abuse-reports', [AdminController::class, 'reports'])->middleware('management.permission:moderation.view');
+            Route::post('links/{link}/disable', [AdminController::class, 'disable'])->middleware('management.permission:moderation.manage');
         });
+    });
+});
+
+// Stripe authenticates deliveries using the raw-body signature, not a browser token.
+Route::post('v1/billing/stripe/webhook', [BillingController::class, 'webhook']);
+Route::get('v1/site-settings', [PlatformSettingsController::class, 'publicSettings']);
+// Called by the public site's server before it redirects a short code.
+Route::get('v1/short-codes/{shortCode}/status', [\App\Http\Controllers\RedirectController::class, 'status'])->where('shortCode', '[A-Za-z0-9_-]{3,64}');
+Route::get('v1/package-feed.{format}', [PackageFeedController::class, 'show'])->whereIn('format', ['xml', 'csv']);
+Route::get('v1/site-assets/{file}', [PlatformSettingsController::class, 'image']);
+
+// Link-in-bio beta. All owner operations retain the existing account token boundary.
+Route::prefix('v1')->middleware('throttle:api')->group(function () {
+    Route::get('bio-capabilities', fn () => response()->json(['data' => ['enabled' => (bool) config('bio.enabled')]]));
+    Route::get('bio-usernames/{username}/availability', [BioPageController::class, 'availability'])->middleware('throttle:bio-username');
+    Route::get('public/bio-pages/{username}', [BioPublicController::class, 'show']);
+    Route::post('public/bio-pages/{username}/views', [BioPublicController::class, 'view'])->middleware('throttle:bio-view');
+    Route::get('public/bio-avatars/{file}', [BioAvatarController::class, 'image'])->where('file', '[a-f0-9-]{36}\.webp');
+    Route::middleware(['auth:sanctum', 'active', 'verified', 'abilities:account:manage'])->group(function () {
+        Route::get('bio-page', [BioPageController::class, 'show']);
+        Route::post('bio-page', [BioPageController::class, 'store'])->middleware('throttle:bio-write');
+        Route::patch('bio-page', [BioPageController::class, 'update']);
+        Route::post('bio-page/publish', [BioPageController::class, 'publish']);
+        Route::post('bio-page/unpublish', [BioPageController::class, 'unpublish']);
+        Route::get('bio-page/qr', [BioPageController::class, 'qr']);
+        Route::get('bio-page/analytics', [BioPageController::class, 'analytics'])->middleware('throttle:analytics');
+        Route::post('bio-page/avatar', [BioAvatarController::class, 'store'])->middleware('throttle:bio-write');
+        Route::delete('bio-page/avatar', [BioAvatarController::class, 'destroy']);
+    });
+    Route::prefix('admin/bio-pages')->middleware(['auth:sanctum', 'active', 'verified', 'abilities:admin'])->group(function () {
+        Route::get('/', [BioModerationController::class, 'index'])->middleware('management.permission:moderation.view');
+        Route::get('{bioPage}', [BioModerationController::class, 'show'])->middleware('management.permission:moderation.view');
+        Route::get('{bioPage}/history', [BioModerationController::class, 'history'])->middleware('management.permission:moderation.view');
+        Route::patch('{bioPage}', [BioModerationController::class, 'update'])->middleware('management.permission:moderation.manage');
     });
 });

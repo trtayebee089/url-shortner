@@ -2,14 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\RecordLinkClick;
 use App\Models\AbuseReport;
 use App\Models\Link;
-use App\Models\LinkDailyStat;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -40,12 +41,19 @@ class ApiSurfaceTest extends TestCase
     public function test_dashboard_only_aggregates_the_authenticated_users_links(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
-        $owned = Link::factory()->for($user)->create(['clicks_count' => 11]);
-        LinkDailyStat::create(['link_id' => $owned->id, 'stat_date' => today(), 'clicks' => 4, 'unique_clicks' => 3]);
-
+        $owned = Link::factory()->for($user)->create(['clicks_count' => 7]);
         $other = User::factory()->create(['email_verified_at' => now()]);
-        $foreign = Link::factory()->for($other)->create(['clicks_count' => 999]);
-        LinkDailyStat::create(['link_id' => $foreign->id, 'stat_date' => today(), 'clicks' => 999, 'unique_clicks' => 999]);
+        $foreign = Link::factory()->for($other)->create(['clicks_count' => 998]);
+
+        foreach ([$owned->id, $owned->id, $owned->id, $owned->id, $foreign->id] as $index => $linkId) {
+            $hash = str_repeat((string) ($index % 3), 64);
+            (new RecordLinkClick($linkId, [
+                'event_id' => (string) Str::uuid(),
+                'clicked_at' => now()->toIso8601String(),
+                'visitor_hash' => $hash,
+                'visitor_seed' => $hash,
+            ]))->handle();
+        }
 
         Sanctum::actingAs($user, ['*']);
         $this->getJson('/api/v1/dashboard')

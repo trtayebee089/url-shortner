@@ -23,4 +23,10 @@ class RedirectController extends Controller
 
         return redirect()->away($result['destination_url'], config('shortener.redirect_status'), ['Cache-Control' => 'private, no-store']);
     }
+
+    /** Lets the public site decide between redirecting and showing its own 404 page. */
+    public function status(string $shortCode, RedirectService $redirects): Response
+    {
+        return response()->json(['data' => ['state' => $redirects->state($shortCode)]])->header('Cache-Control', 'no-store');
+    }
 }

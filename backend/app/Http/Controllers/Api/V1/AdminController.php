@@ -20,7 +20,7 @@ class AdminController extends Controller
 
     public function users(): JsonResponse
     {
-        return response()->json(['data' => User::latest()->paginate(50)]);
+        return response()->json(['data' => User::where('role', 'user')->latest()->paginate(50)]);
     }
 
     public function links(): JsonResponse
@@ -30,7 +30,7 @@ class AdminController extends Controller
 
     public function reports(): JsonResponse
     {
-        return response()->json(['data' => AbuseReport::latest()->paginate(50)]);
+        return response()->json(['data' => AbuseReport::leftJoin('bio_pages', 'bio_pages.id', '=', 'abuse_reports.bio_page_id')->select('abuse_reports.*', 'bio_pages.username as bio_username')->orderByDesc('abuse_reports.id')->paginate(50)]);
     }
 
     public function disable(Request $request, Link $link, UrlShorteningService $shortener): JsonResponse

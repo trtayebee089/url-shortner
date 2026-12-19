@@ -1,0 +1,81 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { apiBehaviour, isAdvertisingPath, makeBehaviourEvent, recordBehaviour, safeTrackingLocation, startAdvertising } from '../app/utils/tracking'
+
+afterEach(() => { document.head.querySelectorAll('[data-ad-sdk]').forEach(element => element.remove()); for (const cookie of document.cookie.split('; ')) document.cookie = cookie.split('=')[0] + '=; Max-Age=0; path=/'; window.history.replaceState({}, '', '/'); vi.restoreAllMocks() })
+describe('advertising boundaries and real app events', () => {
+  it('excludes credentials, admin, tokens, private URLs, and unknown query parameters', () => {
+    expect(isAdvertisingPath('/admin/settings')).toBe(false)
+    expect(isAdvertisingPath('/reset-password')).toBe(false)
+    expect(isAdvertisingPath('/dashboard/api')).toBe(false)
+    expect(isAdvertisingPath('/dashboard/billing')).toBe(true)
+    expect(safeTrackingLocation('/pricing', '?utm_source=google')).toBe(true)
+    expect(safeTrackingLocation('/pricing', '?email=private@example.test')).toBe(false)
+    expect(safeTrackingLocation('/auth/complete', '?ticket=secret')).toBe(false)
+    expect(safeTrackingLocation('/@publicuser')).toBe(true)
+    expect(safeTrackingLocation('/login', '', '#secret')).toBe(false)
+    const event = makeBehaviourEvent('sign_up', '/register', { email: 'private@example.test', password: 'secret', token: 'token', destination_url: 'https://private.test', plan_id: 2 })
+    expect(event.plan_id).toBe(2)
+    expect(JSON.stringify(event)).not.toMatch(/private@example|secret|destination_url|token/)
+    expect(makeBehaviourEvent('page_view', '/dashboard/links/982').page_path).toBe('/dashboard/private')
+    expect(makeBehaviourEvent('select_plan', '/pricing', { plan_id: 2, billing_interval: 'month' }).ecommerce?.items?.[0]?.item_id).toBe('247bd-plan-2-month')
+  })
+  it('queues only already-consented actions and isolates customer bio consent from site consent', () => {
+    const target = window as any
+    target.__247PendingAds = {}; target.__247BehaviourIds = new Set(); target.dataLayer = []
+    window.history.replaceState({}, '', '/pricing')
+    recordBehaviour('login' as any, {}, 'excluded-login')
+    recordBehaviour('logout' as any, {}, 'excluded-logout')
+    expect(target.dataLayer).toHaveLength(0)
+    recordBehaviour('select_plan', { method: 'social', email: 'private@example.test' }, 'login-before-consent')
+    expect(target.__247PendingAds.site).toBeUndefined()
+    document.cookie = 'ad-consent-site=granted; path=/'
+    recordBehaviour('select_plan', { method: 'social', email: 'private@example.test' }, 'login-after-consent')
+    expect(target.__247PendingAds.site).toHaveLength(1)
+    expect(target.__247PendingAds.site[0].page_path).toBe('/pricing')
+    expect(JSON.stringify(target.dataLayer)).not.toMatch(/secret|private@example/)
+    window.history.replaceState({}, '', '/@person')
+    recordBehaviour('bio_link_click', {}, 'bio-not-consented')
+    expect(target.__247PendingAds.site).toHaveLength(1)
+    expect(target.__247PendingAds['bio-person']).toBeUndefined()
+    document.cookie = 'ad-consent-bio-person=granted; path=/'
+    recordBehaviour('bio_link_click', {}, 'bio-consented')
+    expect(target.__247PendingAds['bio-person']).toHaveLength(1)
+    expect(target.__247PendingAds.site).toHaveLength(1)
+  })
+  it('maps successful API actions and never infers a purchase from a success flag', () => {
+    expect(apiBehaviour('auth/register', 'POST', {}, {}).event).toBe('sign_up')
+    expect(apiBehaviour('links', 'POST', { destination_url: 'private' }, {}).parameters).toBeUndefined()
+    expect(apiBehaviour('billing/receipt', 'GET', {}, { data: null })).toBeNull()
+    expect(apiBehaviour('billing/receipt', 'GET', {}, { data: { checkout: 'success' } })).toBeNull()
+    expect(apiBehaviour('billing/receipt', 'GET', {}, { data: { verified: true, value: 19.99, currency: 'USD', event_id: 'verified-payment' } })).toMatchObject({ event: 'purchase', id: 'verified-payment', parameters: { value: 19.99 } })
+    for (const path of ['auth/login', 'auth/social/exchange', 'auth/logout']) expect(apiBehaviour(path, 'POST', {}, {})).toBeNull()
+    expect(apiBehaviour('management/plans', 'POST', {}, {})).toBeNull()
+  })
+  it('does not load a disabled config; routes consented events to explicit IDs exactly once', () => {
+    const append = document.head.appendChild.bind(document.head)
+    vi.spyOn(document.head, 'appendChild').mockImplementation((element: any) => { if (element.tagName === 'SCRIPT') element.type = 'application/json'; return append(element) })
+    const target: any = { location: { origin: 'https://247.test', pathname: '/pricing' } }
+    expect(startAdvertising({ enabled: false, entries: [] }, target, document)).toBeNull()
+    expect(document.querySelectorAll('[data-ad-sdk]').length).toBe(0)
+    const config: any = { enabled: true, entries: [
+      { provider: 'meta', tag_id: '1234567890123' },
+      { provider: 'meta', tag_id: '1234567890123' },
+      { provider: 'google_ads', tag_id: 'AW-1234567', conversion_label: 'label123', conversion_event: 'purchase' },
+      { provider: 'tiktok', tag_id: 'C1234567890ABCDEF' },
+    ] }
+    const runtime = startAdvertising(config, target, document)!
+    expect(document.querySelectorAll('[data-ad-sdk]').length).toBe(3)
+    expect(target.fbq.queue.filter((args: any[]) => args[0] === 'trackSingle' && args[2] === 'PageView')).toHaveLength(1)
+    const purchase = makeBehaviourEvent('purchase', '/dashboard/billing', { value: 19.99, currency: 'USD', transaction_id: 'verified-payment' }, 'verified-payment')
+    runtime.send(purchase); runtime.send(purchase)
+    expect(target.fbq.queue.filter((args: any[]) => args[2] === 'Purchase')).toHaveLength(1)
+    const conversions = target.adsDataLayer.filter((args: any) => args[0] === 'event' && args[1] === 'conversion')
+    expect(conversions).toHaveLength(1)
+    expect(conversions[0][2].send_to).toBe('AW-1234567/label123')
+    expect(target.ttq._i.C1234567890ABCDEF.filter((args: any[]) => args[0] === 'track' && args[1] === 'CompletePayment')).toHaveLength(1)
+    runtime.send(makeBehaviourEvent('page_view', '/admin/users', {}, 'private-event'))
+    expect(target.fbq.queue.filter((args: any[]) => args[2] === 'login')).toHaveLength(0)
+    runtime.revoke()
+    expect(target.fbq.queue.at(-1)).toEqual(['consent', 'revoke'])
+  })
+})

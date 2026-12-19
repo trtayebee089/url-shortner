@@ -13,8 +13,49 @@ class RedirectService
 {
     public function __construct(private readonly ShortLinkCache $cache) {}
 
+    /**
+     * Report whether a code would redirect, without recording a click.
+     * The public site uses this to serve its own 404 page for unknown paths.
+     */
+    public function state(string $code): string
+    {
+        return $this->lookup($code)['state'];
+    }
+
     /** @return array{state: string, destination_url?: string} */
     public function resolve(string $code, Request $request): array
+    {
+        ['state' => $state, 'metadata' => $metadata] = $this->lookup($code);
+        if ($state !== 'ok') {
+            return ['state' => $state];
+        }
+
+        $destinationUrl = $this->appendRequestQuery($metadata['destination_url'], $request->getQueryString());
+
+        try {
+            $clickedAt = CarbonImmutable::now('UTC');
+            $visitor = ($request->ip() ?? '').'|'.($request->userAgent() ?? '');
+            RecordLinkClick::dispatch($metadata['id'], [
+                'event_id' => (string) Str::uuid(),
+                'clicked_at' => $clickedAt->toIso8601String(),
+                'destination_url' => $destinationUrl,
+                'visitor_hash' => hash_hmac('sha256', $visitor.'|'.$clickedAt->toDateString(), (string) config('shortener.analytics_hash_key')),
+                'visitor_seed' => hash_hmac('sha256', 'short-link-visitor:'.$visitor, (string) config('shortener.analytics_hash_key')),
+                'user_agent' => Str($request->userAgent())->limit(500)->toString(),
+                'referer' => Str($request->headers->get('referer'))->limit(2048)->toString(),
+                'country' => config('shortener.trust_geo_headers') ? Str($request->headers->get('CF-IPCountry'))->upper()->limit(2)->toString() : null,
+                'region' => config('shortener.trust_geo_headers') && config('shortener.store_location') ? Str($request->headers->get('X-Geo-Region'))->limit(100)->toString() : null,
+                'city' => config('shortener.trust_geo_headers') && config('shortener.store_location') ? Str($request->headers->get('X-Geo-City'))->limit(100)->toString() : null,
+            ])->onQueue('analytics');
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        return ['state' => 'ok', 'destination_url' => $destinationUrl];
+    }
+
+    /** @return array{state: string, metadata: ?array} */
+    private function lookup(string $code): array
     {
         $metadata = $this->cache->get($code);
         if (! $this->isValidMetadata($metadata)) {
@@ -33,39 +74,21 @@ class RedirectService
             if ($this->isValidMetadata($metadata)) {
                 $this->cache->put($code, $metadata, $ttl);
             } else {
-                return ['state' => 'missing'];
+                return ['state' => 'missing', 'metadata' => null];
             }
         }
 
         if (isset($metadata['missing'])) {
-            return ['state' => 'missing'];
+            return ['state' => 'missing', 'metadata' => null];
         }
         if (! $metadata['is_active']) {
-            return ['state' => 'disabled'];
+            return ['state' => 'disabled', 'metadata' => $metadata];
         }
         if ($metadata['expires_at'] && now()->greaterThanOrEqualTo($metadata['expires_at'])) {
-            return ['state' => 'expired'];
+            return ['state' => 'expired', 'metadata' => $metadata];
         }
 
-        $destinationUrl = $this->appendRequestQuery($metadata['destination_url'], $request->getQueryString());
-
-        try {
-            RecordLinkClick::dispatch($metadata['id'], [
-                'event_id' => (string) Str::uuid(),
-                'clicked_at' => now()->toIso8601String(),
-                'destination_url' => $destinationUrl,
-                'visitor_hash' => hash_hmac('sha256', ($request->ip() ?? '').'|'.($request->userAgent() ?? '').'|'.now()->toDateString(), (string) config('shortener.analytics_hash_key')),
-                'user_agent' => Str($request->userAgent())->limit(500)->toString(),
-                'referer' => Str($request->headers->get('referer'))->limit(2048)->toString(),
-                'country' => config('shortener.trust_geo_headers') ? Str($request->headers->get('CF-IPCountry'))->upper()->limit(2)->toString() : null,
-                'region' => config('shortener.trust_geo_headers') && config('shortener.store_location') ? Str($request->headers->get('X-Geo-Region'))->limit(100)->toString() : null,
-                'city' => config('shortener.trust_geo_headers') && config('shortener.store_location') ? Str($request->headers->get('X-Geo-City'))->limit(100)->toString() : null,
-            ])->onQueue('analytics');
-        } catch (Throwable $exception) {
-            report($exception);
-        }
-
-        return ['state' => 'ok', 'destination_url' => $destinationUrl];
+        return ['state' => 'ok', 'metadata' => $metadata];
     }
 
     private function appendRequestQuery(string $destination, ?string $requestQuery): string

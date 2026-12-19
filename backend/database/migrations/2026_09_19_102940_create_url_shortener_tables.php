@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $isMySql = Schema::getConnection()->getDriverName() === 'mysql';
+        $isMySql = in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true);
 
         Schema::table('users', function (Blueprint $table) {
             $table->string('role', 24)->default('user')->index();

@@ -83,6 +83,6 @@ class AuthController extends Controller
             $request->user()->sendEmailVerificationNotification();
         }
 
-        return response()->json(['data' => null, 'message' => 'Verification email sent.']);
+        return response()->json(['data' => null, 'message' => 'Verification email queued for delivery.']);
     }
 }

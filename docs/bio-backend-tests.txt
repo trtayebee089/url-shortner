@@ -1,0 +1,16 @@
+
+   PASS  Tests\Feature\BioPageTest
+  ✓ username rules reservations and case insensitive claims                                                      0.51s  
+  ✓ database constraints enforce claim and single page                                                           0.03s  
+  ✓ draft isolation publish idempotency and unpublish                                                            0.21s  
+  ✓ revision model rejects mutation                                                                              0.03s  
+  ✓ account and token boundaries                                                                                 0.04s  
+  ✓ unsafe documents unknown versions and retired keys                                                           0.04s  
+  ✓ page events are private idempotent and day scoped                                                            0.08s  
+  ✓ upload validation reencoding and published avatar isolation                                                  0.06s  
+  ✓ reports suspension restore and account disable revoke cached pages                                           0.55s  
+  ✓ flag and queue outage do not break shortener or navigation                                                   0.03s  
+
+  Tests:    10 passed (117 assertions)
+  Duration: 1.70s
+

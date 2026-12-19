@@ -11,9 +11,9 @@ const chart = [12, 19, 16, 31, 25, 38, 29, 45, 43, 52, 48, 64].map((clicks, i) =
 </script>
 
 <template>
-  <div class="preview-window overflow-hidden rounded-2xl border border-[#dcdce8] bg-white shadow-[0_22px_55px_rgba(8,28,52,.13)]" aria-label="Illustrative 247URL product preview">
+  <div class="preview-window overflow-hidden rounded-2xl border border-[#dcdce8] bg-white shadow-[0_22px_55px_rgba(8,28,52,.13)]" aria-label="Illustrative 247.bd product preview">
     <div class="flex items-center justify-between border-b border-border bg-[#F8F7FF] px-4 py-2.5 text-[11px] text-text-muted sm:px-6">
-      <span class="flex items-center gap-2 font-semibold text-text-primary"><span class="grid size-5 place-items-center rounded bg-brand text-[10px] text-white">↗</span>247URL workspace</span>
+      <span class="flex items-center gap-2 font-semibold text-text-primary"><BrandImage size="sm" /> workspace</span>
       <span>Illustrative preview</span>
     </div>
     <div class="grid min-w-0" :class="compact ? '' : 'sm:grid-cols-[64px_1fr]'">
