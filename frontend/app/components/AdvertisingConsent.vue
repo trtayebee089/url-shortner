@@ -2,11 +2,13 @@
 import type { TrackingConfig } from '~/types/tracking'
 import { businessEvents, makeBehaviourEvent, safeTrackingLocation, startAdvertising } from '~/utils/tracking'
 
-const props = defineProps<{ config: TrackingConfig; scope: string }>()
+// `custom`: the site has custom head/body code that waits for this visitor's consent.
+const props = defineProps<{ config: TrackingConfig; scope: string; custom?: boolean }>()
+const customCodeActive = useState('custom-code-active', () => false)
 const consent = useCookie<string | null>(`ad-consent-${props.scope}`, { sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 180 })
 const router = useRouter()
 const mounted = ref(false), preferences = ref(false)
-const available = computed(() => props.config.enabled && props.config.entries.some(entry => entry.enabled !== false))
+const available = computed(() => props.custom || (props.config.enabled && props.config.entries.some(entry => entry.enabled !== false)))
 const eligible = computed(() => mounted.value && available.value && safeTrackingLocation(location.pathname, location.search, location.hash))
 const prompt = computed(() => eligible.value && (!consent.value || preferences.value))
 let runtime: ReturnType<typeof startAdvertising> = null
@@ -34,7 +36,9 @@ function start() {
 }
 function choose(value: 'granted' | 'denied') {
   consent.value = value; preferences.value = false
-  if (value === 'denied' && runtime) { runtime.revoke(); window.location.reload(); return }
+  if (value === 'denied' && (runtime || customCodeActive.value)) { runtime?.revoke(); void nextTick(() => window.location.reload()); return }
+  // Custom code is written into the document by the server, so a granted choice needs a fresh one.
+  if (value === 'granted' && props.custom && !customCodeActive.value) { void nextTick(() => window.location.reload()); return }
   start()
 }
 onMounted(() => { mounted.value = true; window.addEventListener('247bd:behaviour', onEvent); start() })

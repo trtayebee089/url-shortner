@@ -3,6 +3,7 @@ import { isAdvertisingPath } from '~/utils/tracking'
 const site = useSiteSettings()
 const route = useRoute()
 const advertising = computed(() => isAdvertisingPath(route.path) ? site.value.tracking : { enabled: false, entries: [] })
+const customConsent = computed(() => isAdvertisingPath(route.path) && !!site.value.custom_code?.consent && !!(site.value.custom_code.head || site.value.custom_code.body))
 const siteUrl = useRuntimeConfig().public.siteUrl.replace(/\/$/, '')
 useHead(() => ({
   script: [{ key: 'site-schema', type: 'application/ld+json', innerHTML: JSON.stringify([
@@ -22,5 +23,5 @@ useHead(() => ({
     <NuxtPage />
   </NuxtLayout>
   <AppToast />
-  <AdvertisingConsent :config="advertising" scope="site" />
+  <AdvertisingConsent :config="advertising" scope="site" :custom="customConsent" />
 </template>

@@ -23,7 +23,21 @@ class AdvertisingTracking
             'entries.*.enabled' => ['required', 'boolean'],
             'entries.*.conversion_label' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{1,100}$/'],
             'entries.*.conversion_event' => ['nullable', Rule::in($admin ? ['sign_up', 'purchase', 'select_plan', 'begin_checkout'] : ['bio_link_click'])],
+            // Raw head/body code is a site-owner capability only; customer input never reaches these keys.
+            ...($admin ? [
+                'custom_head' => ['nullable', 'string', 'max:20000'],
+                'custom_body' => ['nullable', 'string', 'max:20000'],
+                'custom_consent' => ['sometimes', 'boolean'],
+                'custom_domains' => ['sometimes', 'array', 'max:30'],
+                'custom_domains.*' => ['string', 'max:253', 'regex:/^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i'],
+            ] : []),
         ])->validate();
+        if ($admin) {
+            $data['custom_head'] = trim((string) ($data['custom_head'] ?? ''));
+            $data['custom_body'] = trim((string) ($data['custom_body'] ?? ''));
+            $data['custom_consent'] = (bool) ($data['custom_consent'] ?? true);
+            $data['custom_domains'] = array_values(array_unique(array_map('strtolower', $data['custom_domains'] ?? [])));
+        }
         $seen = [];
         foreach ($data['entries'] as $index => &$entry) {
             $entry['tag_id'] = trim($entry['tag_id']);
@@ -64,6 +78,18 @@ class AdvertisingTracking
         $entries = array_slice(array_values(array_filter($values['entries'] ?? [], fn ($entry) => $entry['enabled'])), 0, $limit);
 
         return ['enabled' => count($entries) > 0, 'entries' => array_map(fn ($entry) => array_intersect_key($entry, array_flip(['provider', 'tag_id', 'conversion_label', 'conversion_event'])), $entries)];
+    }
+
+    /** Site-wide custom code for the page head and body, or null when none is active. */
+    public static function publicCustom(array $values): ?array
+    {
+        $head = (string) ($values['custom_head'] ?? '');
+        $body = (string) ($values['custom_body'] ?? '');
+        if (empty($values['enabled']) || ($head === '' && $body === '')) {
+            return null;
+        }
+
+        return ['head' => $head, 'body' => $body, 'consent' => (bool) ($values['custom_consent'] ?? true), 'domains' => array_values($values['custom_domains'] ?? [])];
     }
 
     public function customerConfig(User $user): array

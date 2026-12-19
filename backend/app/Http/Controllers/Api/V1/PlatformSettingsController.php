@@ -32,7 +32,7 @@ class PlatformSettingsController extends Controller
         if ($section === 'tracking') {
             $request->validate(['version' => ['required', 'integer', 'min:0']]);
             $values = AdvertisingTracking::validate($request->all(), true);
-            $this->save($request, 'tracking', $values, (int) $request->input('version'), ['enabled', 'entries']);
+            $this->save($request, 'tracking', $values, (int) $request->input('version'), ['enabled', 'entries', 'custom_head', 'custom_body', 'custom_consent', 'custom_domains']);
 
             return response()->json(['data' => $settings->adminSettings(), 'message' => 'Tracking settings saved.'])->header('Cache-Control', 'private, no-store');
         }

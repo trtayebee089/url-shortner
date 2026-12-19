@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { apiBehaviour, isAdvertisingPath, makeBehaviourEvent, recordBehaviour, safeTrackingLocation, startAdvertising } from '../app/utils/tracking'
+import { apiBehaviour, customCodeAllowed, customCodeOrigins, extendCsp, isAdvertisingPath, makeBehaviourEvent, recordBehaviour, safeTrackingLocation, startAdvertising } from '../app/utils/tracking'
 
 afterEach(() => { document.head.querySelectorAll('[data-ad-sdk]').forEach(element => element.remove()); for (const cookie of document.cookie.split('; ')) document.cookie = cookie.split('=')[0] + '=; Max-Age=0; path=/'; window.history.replaceState({}, '', '/'); vi.restoreAllMocks() })
 describe('advertising boundaries and real app events', () => {
@@ -18,6 +18,26 @@ describe('advertising boundaries and real app events', () => {
     expect(JSON.stringify(event)).not.toMatch(/private@example|secret|destination_url|token/)
     expect(makeBehaviourEvent('page_view', '/dashboard/links/982').page_path).toBe('/dashboard/private')
     expect(makeBehaviourEvent('select_plan', '/pricing', { plan_id: 2, billing_interval: 'month' }).ecommerce?.items?.[0]?.item_id).toBe('247bd-plan-2-month')
+  })
+  it('limits custom head and body code to advertising pages and to the visitor consent the admin chose', () => {
+    const custom = { head: "<script>j.src='https://data.example.test/gtm.js?id='+i</script>", body: '<noscript><iframe src="https://data.example.test/ns.html"></iframe></noscript>', consent: true, domains: ['CDN.partner.test', '*.tags.test', 'https://bad.test/x'] }
+    expect(customCodeAllowed(null, '/pricing', '', 'granted')).toBe(false)
+    expect(customCodeAllowed({ ...custom, head: '', body: '' }, '/pricing', '', 'granted')).toBe(false)
+    expect(customCodeAllowed(custom, '/pricing', '', null)).toBe(false)
+    expect(customCodeAllowed(custom, '/pricing', '', 'denied')).toBe(false)
+    expect(customCodeAllowed(custom, '/pricing', '?utm_source=google', 'granted')).toBe(true)
+    expect(customCodeAllowed({ ...custom, consent: false }, '/', '', null)).toBe(true)
+    for (const path of ['/admin/settings/tracking', '/reset-password', '/dashboard/api', '/@someone', '/auth/complete']) expect(customCodeAllowed({ ...custom, consent: false }, path, '', 'granted')).toBe(false)
+    expect(customCodeAllowed({ ...custom, consent: false }, '/pricing', '?email=private@example.test', 'granted')).toBe(false)
+    expect(customCodeOrigins(custom)).toEqual(['https://data.example.test', 'https://cdn.partner.test', 'https://*.tags.test'])
+    const policy = "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'; form-action 'self'"
+    const extended = extendCsp(policy, ['https://data.example.test'])
+    expect(extended).toContain("script-src 'self' 'unsafe-inline' https://data.example.test;")
+    expect(extended).toContain("frame-src 'self' https://data.example.test;")
+    expect(extended).toContain("img-src 'self' data: https://data.example.test;")
+    expect(extended).toContain("default-src 'self';")
+    expect(extended.endsWith("form-action 'self'")).toBe(true)
+    expect(extendCsp(policy, [])).toBe(policy)
   })
   it('queues only already-consented actions and isolates customer bio consent from site consent', () => {
     const target = window as any

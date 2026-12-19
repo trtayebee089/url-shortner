@@ -25,7 +25,7 @@ class PlatformSettings
         $defaults = match ($section) {
             'site' => ['name' => '247.bd', 'tagline' => 'Everything you are. One place to share it.', 'support_email' => 'support@247.bd', 'abuse_email' => 'support@247.bd', 'phone' => '', 'address' => '', 'copyright' => '247.bd'],
             'branding' => ['logo' => null, 'favicon' => null],
-            'tracking' => ['enabled' => false, 'entries' => []],
+            'tracking' => ['enabled' => false, 'entries' => [], 'custom_head' => '', 'custom_body' => '', 'custom_consent' => true, 'custom_domains' => []],
             'feed' => ['enabled' => true, 'include_free' => true],
             'stripe' => ['enabled' => (bool) ($this->baseline['stripe']['enabled'] ?? false), 'publishable_key' => '', 'secret' => $this->baseline['stripe']['secret'] ?? '', 'webhook_secret' => $this->baseline['stripe']['webhook_secret'] ?? ''],
             'smtp' => ['enabled' => ($this->baseline['mail']['default'] ?? 'log') === 'smtp', 'host' => $this->baseline['mail']['mailers']['smtp']['host'] ?? '', 'port' => (int) ($this->baseline['mail']['mailers']['smtp']['port'] ?? 587), 'encryption' => (($this->baseline['mail']['mailers']['smtp']['scheme'] ?? null) ?: ((int) ($this->baseline['mail']['mailers']['smtp']['port'] ?? 587) === 465 ? 'smtps' : 'smtp')) === 'smtps' ? 'ssl' : 'tls', 'username' => $this->baseline['mail']['mailers']['smtp']['username'] ?? '', 'password' => $this->baseline['mail']['mailers']['smtp']['password'] ?? '', 'from_address' => $this->baseline['mail']['from']['address'] ?? '', 'from_name' => $this->baseline['mail']['from']['name'] ?? '247.bd'],
@@ -38,7 +38,7 @@ class PlatformSettings
     {
         $branding = $this->values('branding');
 
-        return [...$this->values('site'), 'logo_url' => $branding['logo'] ? url('/api/v1/site-assets/'.$branding['logo']) : null, 'favicon_url' => $branding['favicon'] ? url('/api/v1/site-assets/'.$branding['favicon']) : null, 'tracking' => AdvertisingTracking::publicConfig($this->values('tracking'))];
+        return [...$this->values('site'), 'logo_url' => $branding['logo'] ? url('/api/v1/site-assets/'.$branding['logo']) : null, 'favicon_url' => $branding['favicon'] ? url('/api/v1/site-assets/'.$branding['favicon']) : null, 'tracking' => AdvertisingTracking::publicConfig($this->values('tracking')), 'custom_code' => AdvertisingTracking::publicCustom($this->values('tracking'))];
     }
 
     public function adminSettings(): array

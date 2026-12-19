@@ -1,4 +1,4 @@
-import type { TrackingConfig } from '~/types/tracking'
+import type { CustomCode, TrackingConfig } from '~/types/tracking'
 
 export const businessEvents = ['page_view', 'sign_up', 'select_plan', 'begin_checkout', 'purchase', 'create_short_link', 'bio_publish', 'bio_unpublish', 'bio_link_click', 'share', 'qr_download'] as const
 export type BusinessEvent = typeof businessEvents[number]
@@ -17,6 +17,29 @@ export function safeTrackingLocation(path: string, search = '', hash = '') {
   if (hash) return false
   const allowed = /^(utm_(source|medium|campaign|term|content|id)|gclid|fbclid|ttclid|msclkid|plan|interval|checkout)$/
   return [...new URLSearchParams(search).keys()].every(key => allowed.test(key)) && (isAdvertisingPath(path) || /^\/@[A-Za-z0-9_.-]{3,30}$/.test(path))
+}
+/** Custom head/body code runs only on the site's own advertising pages, never on admin, credential or customer bio pages. */
+export function customCodeAllowed(custom: CustomCode | null | undefined, path: string, search: string, consent: string | null | undefined) {
+  if (!custom || (!custom.head && !custom.body)) return false
+  if (!isAdvertisingPath(path) || !safeTrackingLocation(path, search)) return false
+  return !custom.consent || consent === 'granted'
+}
+/** Origins the custom code needs: every https URL it mentions plus the extra domains the admin listed. */
+export function customCodeOrigins(custom: CustomCode) {
+  const origins = new Set<string>()
+  for (const match of `${custom.head}\n${custom.body}`.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?/gi)) origins.add(`https://${match[1]!.toLowerCase()}`)
+  for (const domain of custom.domains || []) if (/^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(domain)) origins.add(`https://${domain.toLowerCase()}`)
+  return [...origins]
+}
+/** Adds origins to the directives third-party tags need, leaving every other directive untouched. */
+export function extendCsp(policy: string, origins: string[]) {
+  if (!origins.length) return policy
+  const extra = ` ${origins.join(' ')}`
+  const wanted = new Set(['script-src', 'connect-src', 'img-src', 'frame-src'])
+  return policy.split(';').map((directive) => {
+    const name = directive.trim().split(/\s+/)[0] || ''
+    return wanted.has(name) ? `${directive.trimEnd()}${extra}` : directive
+  }).join(';')
 }
 export function pageContext(path: string) {
   if (path.startsWith('/@')) return { page_type: 'bio', page_path: '/@profile' }

@@ -47,6 +47,32 @@ class AdvertisingTrackingTest extends TestCase
         $this->getJson('/api/v1/tracking-settings')->assertForbidden();
     }
 
+    public function test_only_superadmin_can_set_site_custom_head_and_body_code(): void
+    {
+        $head = "<script>window.dataLayer=window.dataLayer||[];</script>";
+        $body = '<noscript><iframe src="https://data.example.test/ns.html?id=GTM-ABC1234"></iframe></noscript>';
+        $payload = ['version' => 0, 'enabled' => true, 'entries' => [], 'custom_head' => $head, 'custom_body' => $body, 'custom_consent' => false, 'custom_domains' => ['Data.Example.test', '*.example.test']];
+        $user = $this->owner();
+        $this->putJson('/api/v1/management/settings/tracking', $payload)->assertForbidden();
+        // Customer tracking ignores the site-only keys entirely.
+        $this->putJson('/api/v1/tracking-settings', [...$payload, 'entries' => $this->entries()])->assertOk();
+        $this->assertArrayNotHasKey('custom_head', CustomerTrackingSetting::find($user->id)->payload);
+        $this->getJson('/api/v1/site-settings')->assertOk()->assertJsonPath('data.custom_code', null);
+
+        $this->owner('superadmin');
+        $this->putJson('/api/v1/management/settings/tracking', [...$payload, 'custom_domains' => ['https://bad.example/path']])->assertUnprocessable();
+        $this->putJson('/api/v1/management/settings/tracking', [...$payload, 'custom_head' => str_repeat('a', 20001)])->assertUnprocessable();
+        $this->putJson('/api/v1/management/settings/tracking', $payload)->assertOk()->assertJsonPath('data.tracking.values.custom_head', $head);
+        $this->getJson('/api/v1/site-settings')->assertOk()
+            ->assertJsonPath('data.custom_code.head', $head)->assertJsonPath('data.custom_code.body', $body)
+            ->assertJsonPath('data.custom_code.consent', false)->assertJsonPath('data.custom_code.domains', ['data.example.test', '*.example.test']);
+        // Saving without the custom keys clears the code; the master switch also turns it off.
+        $this->putJson('/api/v1/management/settings/tracking', [...$payload, 'version' => 1, 'enabled' => false])->assertOk();
+        $this->getJson('/api/v1/site-settings')->assertJsonPath('data.custom_code', null);
+        $this->putJson('/api/v1/management/settings/tracking', ['version' => 2, 'enabled' => true, 'entries' => []])->assertOk();
+        $this->getJson('/api/v1/site-settings')->assertJsonPath('data.custom_code', null);
+    }
+
     public function test_only_superadmin_can_add_site_tag_manager_and_invalid_ids_are_rejected(): void
     {
         $this->owner();

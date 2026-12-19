@@ -1,4 +1,4 @@
-import type { TrackingConfig } from '~/types/tracking'
+import type { CustomCode, TrackingConfig } from '~/types/tracking'
 export interface PublicSiteSettings {
   name: string
   tagline: string
@@ -10,6 +10,7 @@ export interface PublicSiteSettings {
   logo_url: string | null
   favicon_url: string | null
   tracking: TrackingConfig
+  custom_code?: CustomCode | null
 }
 
 export function useSiteSettings() {

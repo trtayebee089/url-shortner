@@ -7,7 +7,9 @@ export interface TrackingEntry {
   conversion_label?: string | null
   conversion_event?: string | null
 }
-export interface TrackingConfig { enabled: boolean; entries: TrackingEntry[] }
+export interface TrackingConfig { enabled: boolean; entries: TrackingEntry[]; custom_head?: string; custom_body?: string; custom_consent?: boolean; custom_domains?: string[] }
+/** Site-wide custom code as the public settings endpoint returns it. */
+export interface CustomCode { head: string; body: string; consent: boolean; domains: string[] }
 export interface CustomerTracking { values: TrackingConfig; version: number; limit: number; plan_name: string }
 export const trackingProviders = [
   { value: 'meta', label: 'Meta / Facebook Pixel', placeholder: '123456789012345' },
