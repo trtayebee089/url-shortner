@@ -65,6 +65,27 @@ export function makeBehaviourEvent(event: BusinessEvent, path: string, parameter
   }
   return data
 }
+// Events worth holding a navigation for: losing one of these loses a conversion.
+const conversionEvents = new Set<BusinessEvent>(['sign_up', 'select_plan', 'begin_checkout', 'purchase', 'create_short_link', 'bio_publish'])
+const deliveries = new Set<Promise<void>>()
+/**
+ * Resolves once advertising tags have handled every conversion event recorded so far.
+ * Await it before sending the browser to another document (Stripe, a full page load):
+ * leaving in the same instant cancels the tags' requests and the event never arrives.
+ * It resolves at once when nothing is pending, and never waits longer than 1.5 seconds.
+ */
+export function behaviourDelivered(): Promise<void> {
+  return Promise.all([...deliveries]).then(() => undefined)
+}
+/** A verified purchase is reported once per browser, however often the confirmation page is reloaded. */
+function purchaseAlreadyReported(id: string, remember: boolean) {
+  try {
+    const seen: string[] = JSON.parse(window.localStorage.getItem('247bd-purchases') || '[]')
+    if (seen.includes(id)) return true
+    if (remember) window.localStorage.setItem('247bd-purchases', JSON.stringify([...seen.slice(-19), id]))
+  } catch { /* Storage is unavailable: the in-page guard below still applies. */ }
+  return false
+}
 export function recordBehaviour(event: BusinessEvent, parameters: Record<string, unknown> = {}, eventId?: string) {
   if (typeof window === 'undefined' || !(businessEvents as readonly string[]).includes(event)) return
   const eventPath = window.location.pathname
@@ -79,11 +100,24 @@ export function recordBehaviour(event: BusinessEvent, parameters: Record<string,
   if (target.dataLayer.length > 500) target.dataLayer.splice(0, target.dataLayer.length - 500)
   const scope = window.location.pathname.startsWith('/@') ? `bio-${window.location.pathname.slice(2).split('/')[0]?.toLowerCase()}` : 'site'
   const cookie = document.cookie.split('; ').find(value => value.startsWith(`ad-consent-${scope}=`))?.split('=').slice(1).join('=')
-  if (event !== 'page_view' && cookie && decodeURIComponent(cookie).replace(/^"|"$/g, '') === 'granted' && !['admin', 'private'].includes(data.page_type)) {
+  const advertised = event !== 'page_view' && !!cookie && decodeURIComponent(cookie).replace(/^"|"$/g, '') === 'granted' && !['admin', 'private'].includes(data.page_type)
+  if (event === 'purchase' && purchaseAlreadyReported(data.event_id, advertised)) return
+  let detail: Record<string, unknown> = data
+  if (advertised) {
     target.__247PendingAds = target.__247PendingAds || {}
     target.__247PendingAds[scope] = [...(target.__247PendingAds[scope] || []).slice(-49), data]
+    const tagManager = !!target.google_tag_manager
+    if (conversionEvents.has(event) && (tagManager || target.fbq || target.ttq || target.gtag)) {
+      let finish!: () => void
+      const delivery = new Promise<void>((resolve) => { finish = resolve })
+      // Tag Manager reports back through eventCallback when its tags have fired; pixels loaded directly get a short grace period.
+      const timer = setTimeout(finish, tagManager ? 1500 : 400)
+      if (tagManager) detail = { ...data, eventCallback: () => { clearTimeout(timer); setTimeout(finish, 150) }, eventTimeout: 1200 }
+      deliveries.add(delivery)
+      void delivery.then(() => deliveries.delete(delivery))
+    }
   }
-  window.dispatchEvent(new CustomEvent('247bd:behaviour', { detail: data }))
+  window.dispatchEvent(new CustomEvent('247bd:behaviour', { detail }))
 }
 export function apiBehaviour(path: string, method: string, body: any, response: any): { event: BusinessEvent; parameters?: Record<string, unknown>; id?: string } | null {
   if (method === 'GET' && path === 'billing/receipt' && response?.data?.verified === true) {

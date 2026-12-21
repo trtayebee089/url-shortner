@@ -1,5 +1,5 @@
 import type { PublicSiteSettings } from '~/composables/useSiteSettings'
-import { customCodeAllowed, customCodeOrigins, extendCsp } from '~/utils/tracking'
+import { behaviourDelivered, customCodeAllowed, customCodeOrigins, extendCsp } from '~/utils/tracking'
 
 export default defineNuxtPlugin(async () => {
   const settings = useSiteSettings()
@@ -25,10 +25,19 @@ export default defineNuxtPlugin(async () => {
     }
     // The code itself travels in the HTML, not a second time in the page payload.
     if (custom) settings.value = { ...settings.value, custom_code: { ...custom, head: custom.head ? '1' : '', body: custom.body ? '1' : '' } }
-  } else if (customCodeActive.value) {
+  } else {
+    // Workspace pages are not server-rendered, so the server marks the document instead of the page state.
+    if ((window as any).__247CustomCode) customCodeActive.value = true
+  }
+  if (import.meta.client && customCodeActive.value) {
     // A new document keeps third-party tags from following visitors into private or admin routes.
-    useRouter().beforeEach((to, from) => {
-      if (to.fullPath !== from.fullPath) { window.location.assign(to.fullPath); return false }
+    useRouter().beforeEach(async (to, from) => {
+      if (to.fullPath !== from.fullPath) {
+        // Leaving this document cancels tag requests still in flight, so a just-recorded sign-up or plan choice is sent first.
+        await behaviourDelivered()
+        window.location.assign(to.fullPath)
+        return false
+      }
     })
   }
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { apiBehaviour, customCodeAllowed, customCodeOrigins, extendCsp, isAdvertisingPath, makeBehaviourEvent, recordBehaviour, safeTrackingLocation, startAdvertising } from '../app/utils/tracking'
+import { behaviourDelivered, apiBehaviour, customCodeAllowed, customCodeOrigins, extendCsp, isAdvertisingPath, makeBehaviourEvent, recordBehaviour, safeTrackingLocation, startAdvertising } from '../app/utils/tracking'
 
 afterEach(() => { document.head.querySelectorAll('[data-ad-sdk]').forEach(element => element.remove()); for (const cookie of document.cookie.split('; ')) document.cookie = cookie.split('=')[0] + '=; Max-Age=0; path=/'; window.history.replaceState({}, '', '/'); vi.restoreAllMocks() })
 describe('advertising boundaries and real app events', () => {
@@ -62,6 +62,54 @@ describe('advertising boundaries and real app events', () => {
     expect(target.__247PendingAds['bio-person']).toHaveLength(1)
     expect(target.__247PendingAds.site).toHaveLength(1)
   })
+  it('holds navigation until Tag Manager confirms a conversion event, and reports a purchase once per browser', async () => {
+    const target = window as any
+    target.__247PendingAds = {}; target.__247BehaviourIds = new Set(); target.dataLayer = []
+    window.localStorage.clear()
+    window.history.replaceState({}, '', '/dashboard/billing')
+    const seen: any[] = []
+    const listener = (event: Event) => seen.push((event as CustomEvent).detail)
+    window.addEventListener('247bd:behaviour', listener)
+    try {
+      // Without consent nothing is advertised, so there is nothing to wait for.
+      recordBehaviour('begin_checkout', { plan_id: 2, billing_interval: 'month', value: 9, currency: 'USD' }, 'checkout-no-consent')
+      expect(seen[0].eventCallback).toBeUndefined()
+      await expect(Promise.race([behaviourDelivered().then(() => 'done'), new Promise(resolve => setTimeout(() => resolve('waiting'), 20))])).resolves.toBe('done')
+
+      document.cookie = 'ad-consent-site=granted; path=/'
+      target.google_tag_manager = {}
+      recordBehaviour('begin_checkout', { plan_id: 2, billing_interval: 'month', value: 9, currency: 'USD' }, 'checkout-1')
+      const detail = seen[1]
+      expect(detail).toMatchObject({ event: 'begin_checkout', event_id: 'checkout-1', ecommerce: { value: 9, currency: 'USD' } })
+      expect(typeof detail.eventCallback).toBe('function')
+      // The stored copies carry data only, never the callback.
+      expect(target.__247PendingAds.site.at(-1).eventCallback).toBeUndefined()
+      expect(target.dataLayer.at(-1).eventCallback).toBeUndefined()
+      let delivered = false
+      void behaviourDelivered().then(() => { delivered = true })
+      await new Promise(resolve => setTimeout(resolve, 30))
+      expect(delivered).toBe(false)
+      detail.eventCallback('GTM-TEST')
+      await new Promise(resolve => setTimeout(resolve, 250))
+      expect(delivered).toBe(true)
+
+      // A reload of the confirmation page asks for the same receipt again: it must not become a second purchase.
+      recordBehaviour('purchase', { transaction_id: 'receipt-1', value: 9, currency: 'USD' }, 'receipt-1')
+      expect(seen.filter(item => item.event === 'purchase')).toHaveLength(1)
+      seen.at(-1).eventCallback('GTM-TEST')
+      target.__247BehaviourIds = new Set()
+      recordBehaviour('purchase', { transaction_id: 'receipt-1', value: 9, currency: 'USD' }, 'receipt-1')
+      expect(seen.filter(item => item.event === 'purchase')).toHaveLength(1)
+      recordBehaviour('purchase', { transaction_id: 'receipt-2', value: 19, currency: 'USD' }, 'receipt-2')
+      expect(seen.filter(item => item.event === 'purchase')).toHaveLength(2)
+      seen.at(-1).eventCallback('GTM-TEST')
+    } finally {
+      window.removeEventListener('247bd:behaviour', listener)
+      delete target.google_tag_manager
+      window.localStorage.clear()
+    }
+  })
+
   it('maps successful API actions and never infers a purchase from a success flag', () => {
     expect(apiBehaviour('auth/register', 'POST', {}, {}).event).toBe('sign_up')
     expect(apiBehaviour('links', 'POST', { destination_url: 'private' }, {}).parameters).toBeUndefined()

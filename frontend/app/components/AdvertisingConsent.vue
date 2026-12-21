@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TrackingConfig } from '~/types/tracking'
-import { businessEvents, makeBehaviourEvent, safeTrackingLocation, startAdvertising } from '~/utils/tracking'
+import { behaviourDelivered, businessEvents, makeBehaviourEvent, safeTrackingLocation, startAdvertising } from '~/utils/tracking'
 
 // `custom`: the site has custom head/body code that waits for this visitor's consent.
 const props = defineProps<{ config: TrackingConfig; scope: string; custom?: boolean }>()
@@ -33,8 +33,8 @@ function start() {
     if (pending) pending[props.scope] = []
   }
   // A new document prevents SDKs from following private routes or another bio owner.
-  if (runtime) stopNavigation = router.beforeEach((to, from) => {
-    if (to.fullPath !== from.fullPath) { window.location.assign(to.fullPath); return false }
+  if (runtime) stopNavigation = router.beforeEach(async (to, from) => {
+    if (to.fullPath !== from.fullPath) { await behaviourDelivered(); window.location.assign(to.fullPath); return false }
   })
 }
 function choose(value: 'granted' | 'denied') {
