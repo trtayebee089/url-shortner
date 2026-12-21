@@ -8,10 +8,12 @@ const customCodeActive = useState('custom-code-active', () => false)
 const consent = useCookie<string | null>(`ad-consent-${props.scope}`, { sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 180 })
 const router = useRouter()
 const mounted = ref(false), preferences = ref(false)
+// The banner opens by itself once the page has finished loading, so it never competes with the first paint.
+const loaded = ref(false)
 const ownSite = props.scope === 'site'
 const available = computed(() => props.custom || (props.config.enabled && props.config.entries.some(entry => entry.enabled !== false)))
 const eligible = computed(() => mounted.value && available.value && safeTrackingLocation(location.pathname, location.search, location.hash))
-const prompt = computed(() => eligible.value && (!consent.value || preferences.value))
+const prompt = computed(() => eligible.value && (preferences.value || (!consent.value && loaded.value)))
 let runtime: ReturnType<typeof startAdvertising> = null
 let stopNavigation: (() => void) | undefined
 const onEvent = (event: Event) => {
@@ -42,9 +44,14 @@ function choose(value: 'granted' | 'denied') {
   if (value === 'granted' && props.custom && !customCodeActive.value) { void nextTick(() => window.location.reload()); return }
   start()
 }
-onMounted(() => { mounted.value = true; window.addEventListener('247bd:behaviour', onEvent); start() })
+const onLoaded = () => { loaded.value = true }
+onMounted(() => {
+  mounted.value = true; window.addEventListener('247bd:behaviour', onEvent); start()
+  if (document.readyState === 'complete') onLoaded()
+  else window.addEventListener('load', onLoaded, { once: true })
+})
 watch(() => [props.config, eligible.value], start, { deep: true })
-onBeforeUnmount(() => { stopNavigation?.(); window.removeEventListener('247bd:behaviour', onEvent); runtime?.revoke() })
+onBeforeUnmount(() => { stopNavigation?.(); window.removeEventListener('load', onLoaded); window.removeEventListener('247bd:behaviour', onEvent); runtime?.revoke() })
 </script>
 <template>
   <section v-if="prompt" class="ad-consent" aria-label="Advertising privacy choices">
@@ -54,7 +61,7 @@ onBeforeUnmount(() => { stopNavigation?.(); window.removeEventListener('247bd:be
     <!-- Decline stays as visible and as easy to press as Accept: an equal, free choice. -->
     <div class="ad-consent-actions"><button type="button" @click="choose('denied')">Decline</button><button type="button" class="ad-accept" @click="choose('granted')">Accept</button></div>
   </section>
-  <button v-else-if="eligible" type="button" class="ad-preferences" @click="preferences = true">Privacy choices</button>
+  <button v-else-if="eligible && consent" type="button" class="ad-preferences" @click="preferences = true">Privacy choices</button>
 </template>
 <style scoped>
 .ad-consent { position: fixed; left: 20px; right: 20px; bottom: 24px; z-index: 1000; max-width: 640px; margin: auto; display: flex; align-items: center; gap: 20px; padding: 22px 24px; background: #244f3a; color: #fff8f7; border: 0; border-radius: 20px; box-shadow: 0 12px 48px rgba(0, 0, 0, .35); font: 14px/1.5 Inter, sans-serif; animation: ad-consent-up .35s ease-out; }
