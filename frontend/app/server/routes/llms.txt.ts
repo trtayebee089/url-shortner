@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     '## Who it is for',
     ...audiences.map(audience => `- [Link in bio for ${audience.title.toLowerCase()}](${site}/for/${audience.slug}): ${audience.description}`),
     '',
-    '## Guides',
+    '## Guides and comparisons',
     ...resourceArticles.map(article => `- [${article.title}](${site}/resources/${article.slug}): ${article.description}`),
     '',
     '## More',

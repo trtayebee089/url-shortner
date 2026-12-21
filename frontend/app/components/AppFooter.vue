@@ -2,7 +2,7 @@
 const site = useSiteSettings()
 const columns = [
   { title: 'Explore', links: [['All features', '/features'], ['Link in bio', '/features/link-in-bio'], ['Design & themes', '/features/design'], ['Social links', '/features/social-links'], ['Short links', '/features/link-shortener'], ['Analytics', '/features/analytics'], ['QR codes', '/features/qr-codes'], ['Pricing', '/pricing']] },
-  { title: 'Get inspired', links: [['Solutions', '/solutions'], ['Templates', '/templates'], ['Connections', '/integrations'], ['Resources', '/resources'], ['About 247.bd', '/about']] },
+  { title: 'Get inspired', links: [['Solutions', '/solutions'], ['Templates', '/templates'], ['Connections', '/integrations'], ['Guides', '/resources'], ['247.bd vs Linktree', '/resources/247bd-vs-linktree'], ['247.bd vs Bitly', '/resources/247bd-vs-bitly'], ['About 247.bd', '/about']] },
   { title: 'Here to help', links: [['Help center', '/help'], ['Contact us', '/contact'], ['FAQs', '/faq'], ['Privacy', '/privacy'], ['Terms', '/terms']] },
 ]
 </script>
