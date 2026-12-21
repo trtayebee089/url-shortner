@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoPage('Resources', 'Guides, documentation, analytics, security, and practical resources for better links.', '/resources', { breadcrumbs: [['Resources', '/resources']] })
+useSeoPage('Guides and resources', 'Practical guides to link in bio pages, URL shorteners, UTM parameters, click analytics, link security and the 247.bd API.', '/resources', { breadcrumbs: [['Resources', '/resources']] })
 const { resources } = useResources(); const search = ref(''); const category = ref('All'); const categories = ['All','Guides','API','Analytics','Security']
 const filtered = computed(() => resources.filter(item => (category.value === 'All' || item.category === category.value) && (!search.value || `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(search.value.toLowerCase()))))
 const featured = resources[0]!

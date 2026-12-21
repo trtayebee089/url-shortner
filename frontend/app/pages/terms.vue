@@ -11,7 +11,7 @@ const operator = computed(() => site.value.copyright || site.value.name)
       <p>Last updated December 19, 2026</p>
 
       <h2>1. Agreement</h2>
-      <p>These terms are an agreement between you and {{ operator }}, which operates {{ site.name }} from Bangladesh<template v-if="site.address"> ({{ site.address }})</template>. By creating an account or using the service you accept them. If you do not agree, do not use the service.</p>
+      <p>These terms are an agreement between you and {{ operator }}, which operates {{ site.name }}<template v-if="site.address"> ({{ site.address }})</template>. By creating an account or using the service you accept them. If you do not agree, do not use the service.</p>
 
       <h2>2. Your account</h2>
       <p>You must be at least 13 years old, and old enough to enter a contract where you live or have a parent or guardian’s permission. Give accurate details, keep your password and API tokens secret, and tell us promptly if you suspect someone else has used your account. You are responsible for what happens under your account.</p>
@@ -38,7 +38,7 @@ const operator = computed(() => site.value.copyright || site.value.name)
       <p>You may stop using the service and ask us to delete your account at any time. We may suspend or end your access if you break these terms. Short links and pages stop working when an account is closed.</p>
 
       <h2>10. Governing law</h2>
-      <p>These terms are governed by the laws of Bangladesh. Disputes that cannot be settled by talking to us will be decided by the courts of Dhaka, Bangladesh.</p>
+      <p>These terms are governed by the laws of the country where {{ operator }} is established. Disputes that cannot be settled by talking to us will be decided by the courts of that country. If you are a consumer, this does not take away any rights or protections the law of the country where you live gives you.</p>
 
       <h2>11. Changes and contact</h2>
       <p>We may update these terms and will change the date above when we do; continuing to use the service means you accept the update. Contact us at <a :href="`mailto:${site.support_email}`">{{ site.support_email }}</a>. See also our <NuxtLink to="/privacy">Privacy policy</NuxtLink>.</p>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-useSeoPage('Free link in bio and URL shortener for Bangladesh', 'Make a free 247.bd bio page for all your links, with short links, QR codes and real analytics included. Built in Bangladesh, in English and বাংলা.', '/')
+useSeoPage('Free link in bio page, URL shortener and QR codes', '247.bd is a free link in bio tool: one page for all your links, with a URL shortener, QR codes and click analytics included. Free to start, for creators and businesses anywhere.', '/')
 const theme = ref(0), handle = ref('')
 async function startPage() { await navigateTo({path:'/dashboard/bio',query:handle.value?{username:handle.value}:{}}) }
 const themes = ['#e9c4f3', '#d9efb5', '#f6b49b']
-const faqs = [
+const faqs: [string, string][] = [
+  ['What is a link in bio?', 'A link in bio is the single clickable link in your social media profile. A link in bio page, like the one 247.bd gives you, sits behind that link and holds all the places you want to send people.'],
+  ['Is 247.bd free?', 'Yes. The free plan includes a bio page, short links, a QR code and analytics. Paid plans start at $3 a month and add branding removal, the developer API, email sign-ups and a custom domain.'],
+  ['Where can I use 247.bd?', 'Anywhere. 247.bd works in any country and your page can be written in any language. Paid plans are billed in US dollars.'],
   ['What is a 247.bd bio page?', 'It is a personal page for your links, social profiles and content. Share your 247.bd/@username address so people can find everything you want to share in one place.'],
   ['Can I make it look like me?', 'Yes. Add your name, bio and avatar, arrange your links, and choose a theme. Preview your page before publishing it.'],
   ['Where can I share my page?', 'Add your page URL to your Instagram, TikTok or other social bio, your email signature, or your business card. You can also download a QR code from the editor.'],
@@ -11,6 +14,11 @@ const faqs = [
   ['Can I still shorten a regular link?', 'Absolutely. Create short links from the quick form below, or use your dashboard to manage destinations and view their analytics.'],
   ['How do I publish my page?', 'Create an account, verify your email, and open Bio Page in your dashboard. Claim a username, add your content, and publish when you are ready.'],
 ]
+const config = useRuntimeConfig()
+useHead({ script: [
+  { key: 'home-faq', type: 'application/ld+json', innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }) },
+  { key: 'home-app', type: 'application/ld+json', innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: '247.bd', url: config.public.siteUrl, applicationCategory: 'BusinessApplication', operatingSystem: 'Web', browserRequirements: 'Requires a modern web browser', description: 'Free link in bio page with a URL shortener, QR codes and click analytics.', featureList: ['Link in bio page', 'URL shortener with custom aliases', 'QR codes', 'Page and link analytics', 'Templates and themes', 'Custom domain'], offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: 'Free plan' } }) },
+] })
 </script>
 
 <template>
@@ -20,7 +28,7 @@ const faqs = [
         <div class="hero-copy">
           <p class="creator-eyebrow">YOUR LINKS. YOUR PEOPLE. YOUR SPACE.</p>
           <h1>A link in bio. <br>A world of <br><span class="hero-word">you.</span></h1>
-          <p class="hero-description">Everything you create, sell and share, together on one free bio page, with short links and real analytics included. Built for Bangladesh, in English and বাংলা.</p>
+          <p class="hero-description">Everything you create, sell and share, together on one free bio page, with short links, QR codes and real analytics included. Free to start, wherever you are.</p>
           <form class="hero-claim-form" @submit.prevent="startPage"><label><span>247.bd/@</span><input v-model="handle" aria-label="Your username" placeholder="yourname" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,28}[A-Za-z0-9]" title="Use 3–30 letters, numbers, underscores or hyphens" /></label><button type="submit" class="creator-button plum-button">Get started free <span aria-hidden="true">↗</span></button></form><a href="#possibilities" class="hero-text-link">Explore the possibilities ↓</a>
           <p class="hero-small">Your next chapter starts at <strong>247.bd/@you</strong></p>
         </div>
@@ -61,7 +69,7 @@ const faqs = [
 
     <section id="short-links" class="short-links-section"><div class="creator-wrap"><div class="short-links-heading"><div><p class="creator-eyebrow">A LITTLE SHORTER. A LOT EASIER.</p><h2>Long URL? <br>Let’s keep it short.</h2></div><p>Your bio page is just the beginning. Turn any destination into a short, shareable 247.bd link.</p></div><div class="home-shortener"><UrlShortenerForm landing /></div></div></section>
 
-    <section class="creator-faq"><div class="creator-wrap"><p class="creator-eyebrow">GOOD TO KNOW</p><h2>A few things <br>you might be wondering.</h2><div class="faq-list"><details v-for="item in faqs" :key="item[0]"><summary>{{ item[0] }}<span aria-hidden="true">+</span></summary><p>{{ item[1] }}</p></details></div><p class="faq-help">Still curious? <NuxtLink to="/contact">Let’s talk.</NuxtLink></p></div></section>
+    <section class="creator-faq"><div class="creator-wrap"><p class="creator-eyebrow">GOOD TO KNOW</p><h2>A few things <br>you might be wondering.</h2><p class="faq-lede"><strong>247.bd is a free link in bio tool.</strong> It gives you one page at 247.bd/@username for all your links, plus a URL shortener, QR codes and click analytics, for creators and businesses anywhere in the world.</p><div class="faq-list"><details v-for="item in faqs" :key="item[0]"><summary>{{ item[0] }}<span aria-hidden="true">+</span></summary><p>{{ item[1] }}</p></details></div><p class="faq-help">Still curious? <NuxtLink to="/contact">Let’s talk.</NuxtLink></p></div></section>
     <section class="creator-final"><div class="creator-wrap"><span class="final-spark" aria-hidden="true">✳</span><p class="creator-eyebrow">IT STARTS WITH ONE LINK.</p><h2>Make room <br>for all of <em>you.</em></h2><NuxtLink to="/dashboard/bio" class="creator-button pink-button">Get started with 247.bd <span aria-hidden="true">↗</span></NuxtLink><p>Bio pages. Short links. New possibilities.</p></div></section>
   </div>
 </template>

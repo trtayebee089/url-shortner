@@ -6,7 +6,7 @@ const articleUrl = new URL(`/resources/${article.slug}`, config.public.siteUrl).
 useSeoPage(article.title, article.description, `/resources/${article.slug}`, {
   ogType: 'article',
   breadcrumbs: [['Resources', '/resources'], [article.title, `/resources/${article.slug}`]],
-  schema: [{ '@context': 'https://schema.org', '@type': 'Article', headline: article.title, description: article.description, datePublished: new Date(`${article.date} UTC`).toISOString().slice(0, 10), mainEntityOfPage: articleUrl, author: { '@type': 'Organization', name: site.value.name }, publisher: { '@type': 'Organization', name: site.value.name } }],
+  schema: [{ '@context': 'https://schema.org', '@type': 'Article', headline: article.title, description: article.description, datePublished: new Date(`${article.date} UTC`).toISOString().slice(0, 10), mainEntityOfPage: articleUrl, inLanguage: 'en', image: new URL(shareImagePath, config.public.siteUrl).toString(), author: { '@type': 'Organization', name: site.value.name }, publisher: { '@type': 'Organization', name: site.value.name } }],
 })
 const related = resources.filter(item => item.slug !== article.slug && item.category === article.category).slice(0, 2)
 </script>

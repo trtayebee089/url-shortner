@@ -5,6 +5,8 @@ export default defineEventHandler((event) => {
     name: '247.bd',
     short_name: '247.bd',
     description: 'Free link in bio pages, short links, QR codes and analytics.',
+    lang: 'en',
+    categories: ['productivity', 'social', 'business'],
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',

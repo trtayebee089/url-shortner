@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { templates } from '~/utils/creatorCatalog'
-useSeoPage('Bio page templates', 'Find your look. Explore customizable 247.bd bio page templates for creators, businesses, musicians and Bangla profiles.', '/templates')
+useSeoPage('Link in bio templates', 'Find your look. Explore customizable 247.bd bio page templates for creators, businesses, musicians and professionals.', '/templates')
 const category = ref('All'), search = ref('')
 const filtered = computed(() => templates.filter(t => (category.value === 'All' || t.category === category.value) && `${t.name} ${t.category}`.toLowerCase().includes(search.value.toLowerCase())))
 </script>

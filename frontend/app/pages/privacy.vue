@@ -11,7 +11,7 @@ const operator = computed(() => site.value.copyright || site.value.name)
       <p>Last updated December 19, 2026</p>
 
       <h2>Who we are</h2>
-      <p>{{ site.name }} is operated by {{ operator }}, based in Bangladesh<template v-if="site.address"> ({{ site.address }})</template>. We decide how the personal data described here is used. Questions and requests go to <a :href="`mailto:${site.support_email}`">{{ site.support_email }}</a>.</p>
+      <p>{{ site.name }} is operated by {{ operator }}<template v-if="site.address">, {{ site.address }}</template>. We decide how the personal data described here is used. Questions and requests go to <a :href="`mailto:${site.support_email}`">{{ site.support_email }}</a>.</p>
 
       <h2>What we collect</h2>
       <ul>
@@ -36,7 +36,7 @@ const operator = computed(() => site.value.copyright || site.value.name)
       <p>We use one essential cookie to keep you signed in, and small cookies that remember choices such as your advertising preference. Advertising and measurement tools (for example Google or Meta) load only if they are switched on for a page and only after you choose “Allow advertising” in the banner. You can change that choice at any time with the “Privacy choices” button. A bio page owner can add their own tracking IDs to their page; those too load only after the visitor allows them.</p>
 
       <h2>Who we share it with</h2>
-      <p>We use trusted companies to run the service: hosting and network providers, an email delivery provider, sign-in providers (Google and Apple) when you choose them, and a payment provider when you pay online. They may process data outside Bangladesh and only on our instructions. We also disclose information when the law requires it.</p>
+      <p>We use trusted companies to run the service: hosting and network providers, an email delivery provider, sign-in providers (Google and Apple) when you choose them, and a payment provider when you pay online. They may process data in countries other than yours and only on our instructions. We also disclose information when the law requires it.</p>
 
       <h2>How long we keep it</h2>
       <ul>

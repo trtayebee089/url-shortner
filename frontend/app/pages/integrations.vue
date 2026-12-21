@@ -1,2 +1,2 @@
-<script setup lang="ts">useSeoPage('Connections', 'Bring your social profiles, videos, website and contact links together on your 247.bd bio page.', '/integrations')</script>
+<script setup lang="ts">useSeoPage('Social links and connections', 'Bring your social profiles, videos, website and contact links together on your 247.bd bio page.', '/integrations')</script>
 <template><div class="creator-directory"><section class="directory-intro"><p class="creator-eyebrow">CONNECTED TO YOUR WORLD</p><h1>All your favorites. <br>One <em>destination.</em></h1><p>Your social profiles, website and ways to connect. Together on your page.</p></section><section class="directory-body"><CreatorConnections /></section><CreatorCta /></div></template>

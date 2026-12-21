@@ -2,7 +2,7 @@
 import type { ApiEnvelope } from '~/types/api'
 import type { Plan } from '~/types/billing'
 import '~/assets/css/pricing.css'
-useSeoPage('Pricing', 'Start free, or choose a 247.bd plan from $3 a month. Pay monthly or save with yearly billing. See available and upcoming features side by side.', '/pricing')
+useSeoPage('Pricing: free and paid plans', 'Start free, or choose a 247.bd plan from $3 a month. Pay monthly or save with yearly billing. Compare what each plan includes side by side.', '/pricing', { breadcrumbs: [['Pricing', '/pricing']] })
 const { request } = useApi()
 const { data, pending, error, refresh } = await useAsyncData('public-plans', () => request<ApiEnvelope<Plan[]>>('plans', { timeout: 10000, retry: 0 }))
 const site = useSiteSettings(), config = useRuntimeConfig()

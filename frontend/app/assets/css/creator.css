@@ -122,3 +122,4 @@
 
 .phone-brand{display:flex;justify-content:center}.phone-brand .brand-image{width:40px}
 .demo-caption a{text-decoration:underline}a.share-url{text-decoration:none}
+.faq-lede { max-width: 780px; margin: 24px auto 0; font-size: 18px; line-height: 1.6; color: #f3f5e9; }.faq-lede strong { color: #d8ee96; }
