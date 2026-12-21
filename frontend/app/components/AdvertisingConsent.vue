@@ -8,6 +8,7 @@ const customCodeActive = useState('custom-code-active', () => false)
 const consent = useCookie<string | null>(`ad-consent-${props.scope}`, { sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 180 })
 const router = useRouter()
 const mounted = ref(false), preferences = ref(false)
+const ownSite = props.scope === 'site'
 const available = computed(() => props.custom || (props.config.enabled && props.config.entries.some(entry => entry.enabled !== false)))
 const eligible = computed(() => mounted.value && available.value && safeTrackingLocation(location.pathname, location.search, location.hash))
 const prompt = computed(() => eligible.value && (!consent.value || preferences.value))
@@ -47,11 +48,29 @@ onBeforeUnmount(() => { stopNavigation?.(); window.removeEventListener('247bd:be
 </script>
 <template>
   <section v-if="prompt" class="ad-consent" aria-label="Advertising privacy choices">
-    <div><h2>Advertising preferences</h2><p>Allow this page’s advertising partners to measure visits and actions? You can change your choice at any time.</p></div>
-    <div class="ad-consent-actions"><button type="button" @click="choose('denied')">Decline</button><button type="button" class="ad-accept" @click="choose('granted')">Allow advertising</button></div>
+    <!-- On the main site the tags are ours; on a customer's page they belong to that page's owner. -->
+    <div v-if="ownSite"><h2><span aria-hidden="true">🍪</span> Help us keep 247.bd free</h2><p>We use cookies to see which ads bring people to 247.bd, so we can keep the free plan free. No data is sold. You can change this any time under Privacy choices.</p></div>
+    <div v-else><h2>Advertising preferences</h2><p>Allow this page’s advertising partners to measure visits and actions? You can change your choice at any time under Privacy choices.</p></div>
+    <!-- Decline stays as visible and as easy to press as Accept: an equal, free choice. -->
+    <div class="ad-consent-actions"><button type="button" @click="choose('denied')">Decline</button><button type="button" class="ad-accept" @click="choose('granted')">Accept</button></div>
   </section>
   <button v-else-if="eligible" type="button" class="ad-preferences" @click="preferences = true">Privacy choices</button>
 </template>
 <style scoped>
-.ad-consent{position:fixed;z-index:1000;bottom:20px;left:20px;right:20px;max-width:860px;margin:auto;display:flex;gap:24px;align-items:center;padding:20px 24px;background:#fff;color:#252b22;border:1px solid #dedfd5;border-radius:16px;box-shadow:0 6px 35px #0002;font:14px/1.5 Inter,sans-serif}.ad-consent h2{font-size:15px;font-weight:700;margin:0 0 5px}.ad-consent p{font-size:12px;margin:0}.ad-consent-actions{display:flex;gap:10px;flex-shrink:0}.ad-consent button{border:1px solid #dedfd5;border-radius:8px;padding:10px 14px;font-size:12px;cursor:pointer}.ad-consent .ad-accept{background:#252b22;color:white}.ad-preferences{position:fixed;z-index:900;bottom:12px;left:12px;background:#fff;color:#252b22;border:1px solid #dedfd5;border-radius:8px;padding:7px 10px;font:11px Inter,sans-serif;box-shadow:0 2px 8px #0001}@media(max-width:600px){.ad-consent{left:12px;right:12px;bottom:12px;flex-direction:column;align-items:stretch;gap:14px;padding:18px}.ad-consent-actions button{flex:1}}
+.ad-consent { position: fixed; left: 20px; right: 20px; bottom: 24px; z-index: 1000; max-width: 640px; margin: auto; display: flex; align-items: center; gap: 20px; padding: 22px 24px; background: #244f3a; color: #fff8f7; border: 0; border-radius: 20px; box-shadow: 0 12px 48px rgba(0, 0, 0, .35); font: 14px/1.5 Inter, sans-serif; animation: ad-consent-up .35s ease-out; }
+.ad-consent h2 { margin: 0 0 5px; font-size: 17px; font-weight: 700; color: #d8ee96; }
+.ad-consent p { margin: 0; font-size: 13.5px; line-height: 1.5; opacity: .95; }
+.ad-consent-actions { flex-shrink: 0; display: flex; gap: 10px; }
+.ad-consent button { cursor: pointer; padding: 12px 18px; font-size: 14px; font-weight: 600; border-radius: 999px; background: transparent; color: #fff8f7; border: 1px solid rgba(255, 248, 247, .5); }
+.ad-consent .ad-accept { background: #d8ee96; color: #244f3a; border-color: #d8ee96; }
+.ad-consent button:focus-visible { outline: 2px solid #d8ee96; outline-offset: 2px; }
+.ad-preferences { position: fixed; z-index: 900; bottom: 12px; left: 12px; background: #fff; color: #252b22; border: 1px solid #dedfd5; border-radius: 8px; padding: 7px 10px; font: 11px Inter, sans-serif; box-shadow: 0 2px 8px #0001; }
+@keyframes ad-consent-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Phones: text above two equal, full-width buttons, with Accept on the left as in the brief. */
+@media (max-width: 640px) {
+  .ad-consent { flex-direction: column; align-items: stretch; left: 12px; right: 12px; bottom: 12px; }
+  .ad-consent-actions { flex-direction: row-reverse; }
+  .ad-consent-actions button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ad-consent { animation: none; } }
 </style>
