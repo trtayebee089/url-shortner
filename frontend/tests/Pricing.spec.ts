@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PricingPlans from '../app/components/PricingPlans.vue'
 import PricingFeatureValue from '../app/components/PricingFeatureValue.vue'
 import PlanFeatureEditor from '../app/components/PlanFeatureEditor.vue'
@@ -8,12 +8,37 @@ import { comparisonGroups, featureStatus, pricingDestination } from '../app/util
 import type { Plan } from '../app/types/billing'
 
 afterEach(() => vi.unstubAllGlobals())
+const request = vi.fn()
+const session = { value: null as string | null }
+beforeEach(() => { request.mockReset(); session.value = null; vi.stubGlobal('useApi', () => ({ request })); vi.stubGlobal('useCookie', () => session) })
 const plans = [
   {id:1,name:'Starter',slug:'free',monthly_price:0,currency:'USD',features:[],comparison_features:[{key:'bio_page',label:'Personal page',group:'Create',value:'',included:true,status:'available'}]},
   {id:2,name:'Pro',slug:'pro',monthly_price:900,currency:'USD',features:[],comparison_features:[{key:'bio_page',label:'Personal page',group:'Create',value:'',included:true,status:'available'},{key:'ai_tools',label:'AI tools',group:'Grow',value:'',included:true,status:'upcoming'}]},
   {id:3,name:'Premium',slug:'premium',monthly_price:1900,currency:'USD',features:[],comparison_features:[{key:'ai_tools',label:'AI tools',group:'Grow',value:'',included:true,status:'upcoming'}]},
 ] as Plan[]
 describe('public pricing and administration', () => {
+  it('sends a signed-in customer straight to Stripe and leaves the link alone for visitors', async () => {
+    vi.stubGlobal('computed', computed)
+    const navigateTo = vi.fn()
+    vi.stubGlobal('navigateTo', navigateTo)
+    const payable = plans.map(plan => ({ ...plan, checkout_monthly: plan.monthly_price > 0 })) as Plan[]
+    const wrapper = mount(PricingPlans, { props: { plans: payable }, global: { components: { PricingFeatureValue }, stubs: { NuxtLink: {props:['to'],template:'<a :href="to"><slot/></a>'} } } })
+    const button = wrapper.findAll('.pricing-plan-button')[1]!
+    expect(button.attributes('href')).toBe('/dashboard/billing?plan=2')
+    await button.trigger('click')
+    expect(request).not.toHaveBeenCalled()
+    expect(navigateTo).toHaveBeenLastCalledWith('/dashboard/billing?plan=2')
+
+    session.value = 'token'
+    request.mockRejectedValueOnce({ data: { message: 'You already have a subscription. Use Manage billing or contact support.' } })
+    await wrapper.findAll('.pricing-plan-button')[2]!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.pricing-plan-error').text()).toContain('You already have a subscription'))
+
+    request.mockResolvedValueOnce({ data: { url: 'https://checkout.stripe.com/c/pay' } })
+    await button.trigger('click')
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay', { external: true }))
+    expect(request).toHaveBeenLastCalledWith('billing/checkout', { method: 'POST', body: { plan_id: 2, interval: 'month' } })
+  })
   it('renders the requested prices and a real feature comparison with upcoming badges', () => {
     vi.stubGlobal('computed', computed)
     const wrapper = mount(PricingPlans, { props: { plans }, global: { components: { PricingFeatureValue }, stubs: { NuxtLink: {props:['to'],template:'<a :href="to"><slot/></a>'} } } })

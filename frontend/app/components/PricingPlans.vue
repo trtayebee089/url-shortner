@@ -4,6 +4,8 @@ import type { Plan } from '~/types/billing'
 import { money } from '~/utils/billing'
 import { billedYearly, comparisonGroups, featureFor, planAmount, planCheckout, planIncluded, planSummary, pricingDestination, yearlySaving } from '~/utils/pricing'
 import type { BillingInterval } from '~/utils/pricing'
+import type { ApiEnvelope } from '~/types/api'
+import { behaviourDelivered } from '~/utils/tracking'
 const props = defineProps<{ plans: Plan[] }>()
 const groups = computed(() => comparisonGroups(props.plans))
 // The currency code is shown beside every price, so “$0.00” is never left unlabelled.
@@ -14,6 +16,30 @@ const period = (plan: Plan) => billedYearly(plan, interval.value) ? 'year' : 'mo
 const price = (plan: Plan) => { const amount = planAmount(plan, interval.value); return money(amount, plan.currency) }
 const billingNote = (plan: Plan) => plan.monthly_price === 0 ? 'Free forever · no card needed.' : plan.monthly_price === null ? 'Let’s find the right fit.' : billedYearly(plan, interval.value) ? `Billed yearly${yearlySaving(plan) ? ` · save ${yearlySaving(plan)}%` : ''}` : 'Billed monthly'
 const cta = (plan: Plan) => plan.monthly_price === 0 ? 'Get started free' : planCheckout(plan, interval.value) ? 'Choose ' + plan.name : 'Contact us about ' + plan.name
+// A signed-in customer goes straight to Stripe; everyone else follows the link (sign in first, then billing).
+const { request } = useApi()
+const token = useCookie<string | null>('url_shortener_auth_token')
+const opening = ref<number | null>(null)
+const failure = ref<{ plan: number, message: string } | null>(null)
+async function choose(event: MouseEvent, plan: Plan) {
+  // A new-tab or modified click keeps the browser's own behaviour.
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (opening.value !== null) return
+  if (!token.value || !plan.monthly_price || !planCheckout(plan, interval.value)) { await navigateTo(pricingDestination(plan, interval.value)); return }
+  opening.value = plan.id
+  failure.value = null
+  try {
+    const result = await request<ApiEnvelope<{ url: string }>>('billing/checkout', { method: 'POST', body: { plan_id: plan.id, interval: period(plan) } })
+    // begin_checkout was recorded by the request above: let the tags send it before the browser leaves for Stripe.
+    await behaviourDelivered()
+    await navigateTo(result.data.url, { external: true })
+  } catch (error: any) {
+    if (error?.status === 401 || error?.statusCode === 401) { await navigateTo(pricingDestination(plan, interval.value), { external: true }); return }
+    failure.value = { plan: plan.id, message: error?.data?.message || 'Checkout could not be started. Please try again.' }
+    opening.value = null
+  }
+}
 // Opening one card's full list opens them all, so the cards stay level and comparable.
 const expanded = ref(false)
 const summaryTitle = (index: number) => { const previous = props.plans[index - 1]; return previous && planSummary(props.plans[index]!, previous).some(row => !featureFor(previous, row.key)?.included) ? `Everything in ${previous.name}, plus:` : 'Your essentials, in one place:' }
@@ -37,7 +63,8 @@ const faqs = [
           <p class="pricing-amount">{{ price(plan) }}<span v-if="plan.monthly_price!==null">{{ plan.currency }} / {{ period(plan) }}</span></p>
           <p class="pricing-billing-note">{{ billingNote(plan) }}</p>
           <p class="pricing-billing-note">{{ plan.tracking_limit ?? 0 }} active tracking {{ (plan.tracking_limit ?? 0) === 1 ? 'ID' : 'IDs' }}</p><p class="pricing-description">{{ plan.description }}</p>
-          <NuxtLink :to="pricingDestination(plan, interval)" data-track-event="select_plan" :data-plan-id="plan.id" :data-interval="period(plan)" class="pricing-plan-button">{{ cta(plan) }} <span aria-hidden="true">↗</span></NuxtLink>
+          <a :href="pricingDestination(plan, interval)" data-track-event="select_plan" :data-plan-id="plan.id" :data-interval="period(plan)" class="pricing-plan-button" :aria-busy="opening===plan.id" @click="choose($event, plan)">{{ opening===plan.id ? 'Opening Stripe…' : cta(plan) }} <span aria-hidden="true">↗</span></a>
+          <p v-if="failure?.plan===plan.id" class="pricing-plan-error" role="alert">{{ failure.message }} <NuxtLink to="/dashboard/billing">Open billing</NuxtLink></p>
           <div class="pricing-plan-features"><p>{{ summaryTitle(index) }}</p><ul v-if="planIncluded(plan).length"><li v-for="feature in planSummary(plan, plans[index-1])" :key="feature.key"><span>{{ feature.label }}</span><PricingFeatureValue :feature="feature"/></li></ul><ul v-else><li v-for="feature in plan.features" :key="feature">{{ feature }}</li></ul><details v-if="planIncluded(plan).length > planSummary(plan, plans[index-1]).length" class="pricing-plan-more" :open="expanded" @toggle="expanded = ($event.target as HTMLDetailsElement).open"><summary><span class="pricing-more-closed">Show all {{ planIncluded(plan).length }} features</span><span class="pricing-more-open">Hide the full list</span><span aria-hidden="true" class="pricing-more-icon">+</span></summary><ul><li v-for="feature in planIncluded(plan)" :key="feature.key"><span>{{ feature.label }}</span><PricingFeatureValue :feature="feature"/></li></ul></details></div>
           <a href="#compare-plans" class="pricing-details-link">See every feature ↓</a>
         </div>
@@ -47,7 +74,7 @@ const faqs = [
     <section v-if="plans.length" id="compare-plans" class="pricing-comparison" aria-labelledby="comparison-title">
       <div class="pricing-section-heading"><p class="creator-eyebrow">THE DETAILS MAKE THE DIFFERENCE</p><h2 id="comparison-title">Find your perfect fit.</h2><p>All the features. All in one place.</p></div>
       <p class="pricing-scroll-hint">Swipe across the table to compare plans →</p>
-      <div class="pricing-table-scroll" role="region" aria-label="Plan feature comparison" tabindex="0"><table class="pricing-table"><caption class="sr-only">247.bd plan prices and feature availability</caption><thead><tr><th scope="col">Compare plans</th><th v-for="plan in plans" :key="plan.id" scope="col" :class="{'pricing-pro-column':plan.slug==='pro'}"><strong>{{ plan.name }}</strong><span>{{ price(plan) }}{{ plan.monthly_price!==null?' '+plan.currency+' / '+period(plan):'' }}</span><NuxtLink :to="pricingDestination(plan, interval)">{{ cta(plan) }} ↗</NuxtLink></th></tr></thead><tbody v-for="group in groups" :key="group.name"><tr class="pricing-group"><th scope="colgroup" :colspan="plans.length+1">{{ group.name }}</th></tr><tr v-for="feature in group.features" :key="feature.key"><th scope="row">{{ feature.label }}</th><td v-for="plan in plans" :key="plan.id" :class="{'pricing-pro-column':plan.slug==='pro'}"><PricingFeatureValue :feature="featureFor(plan,feature.key)"/></td></tr></tbody></table></div>
+      <div class="pricing-table-scroll" role="region" aria-label="Plan feature comparison" tabindex="0"><table class="pricing-table"><caption class="sr-only">247.bd plan prices and feature availability</caption><thead><tr><th scope="col">Compare plans</th><th v-for="plan in plans" :key="plan.id" scope="col" :class="{'pricing-pro-column':plan.slug==='pro'}"><strong>{{ plan.name }}</strong><span>{{ price(plan) }}{{ plan.monthly_price!==null?' '+plan.currency+' / '+period(plan):'' }}</span><a :href="pricingDestination(plan, interval)" @click="choose($event, plan)">{{ opening===plan.id ? 'Opening Stripe…' : cta(plan) }} ↗</a></th></tr></thead><tbody v-for="group in groups" :key="group.name"><tr class="pricing-group"><th scope="colgroup" :colspan="plans.length+1">{{ group.name }}</th></tr><tr v-for="feature in group.features" :key="feature.key"><th scope="row">{{ feature.label }}</th><td v-for="plan in plans" :key="plan.id" :class="{'pricing-pro-column':plan.slug==='pro'}"><PricingFeatureValue :feature="featureFor(plan,feature.key)"/></td></tr></tbody></table></div>
       <p v-if="!groups.length" class="pricing-empty">The detailed comparison is being updated. See the plan highlights above.</p>
       <p class="pricing-table-note">✓ Available today <span>— Not included</span><span class="pricing-upcoming">UPCOMING</span> Planned addition · not available yet.</p>
     </section>
