@@ -154,6 +154,12 @@ class ManagementController extends Controller
         if ($plan?->is_default) {
             abort_unless($data['is_active'] && $data['is_public'] && $data['monthly_price'] === 0 && $data['yearly_price'] === 0, 422, 'The default Free plan must remain active, public and free.');
         }
+        // A linked Stripe price that no longer matches the plan's new amount is dropped; checkout creates a matching one.
+        foreach (['monthly', 'yearly'] as $period) {
+            if ($plan && filled($data['stripe_'.$period.'_price_id'] ?? null) && $data['stripe_'.$period.'_price_id'] === $plan->{'stripe_'.$period.'_price_id'} && ($data[$period.'_price'] !== $plan->{$period.'_price'} || $data['currency'] !== $plan->currency)) {
+                $data['stripe_'.$period.'_price_id'] = null;
+            }
+        }
         app(StripeBillingService::class)->validatePrices($data);
         $plan = DB::transaction(function () use ($plan, $data, $request) {
             $before = $plan?->toArray();

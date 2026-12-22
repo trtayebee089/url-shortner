@@ -54,11 +54,37 @@ class StripeBillingService
         }
     }
 
+    /** A paid plan can be bought online once Stripe is on: a missing Stripe price is created at checkout. */
+    public function purchasable(Plan $plan, string $interval): bool
+    {
+        $period = $interval === 'year' ? 'yearly' : 'monthly';
+
+        return $this->enabled() && (filled($plan->{'stripe_'.$period.'_price_id'}) || (int) $plan->{$period.'_price'} > 0);
+    }
+
+    /** The plan's Stripe price for this interval, created in Stripe from the plan's own amount when none is linked yet. */
+    public function priceFor(Plan $plan, string $interval): string
+    {
+        [$period, $other] = $interval === 'year' ? ['yearly', 'monthly'] : ['monthly', 'yearly'];
+        if (filled($plan->{'stripe_'.$period.'_price_id'})) {
+            return $plan->{'stripe_'.$period.'_price_id'};
+        }
+        $amount = (int) $plan->{$period.'_price'};
+        $currency = strtolower($plan->currency);
+        // Both intervals of a plan belong to one Stripe product.
+        $product = filled($plan->{'stripe_'.$other.'_price_id'}) ? ($this->api('get', 'prices/'.$plan->{'stripe_'.$other.'_price_id'})['product'] ?? null) : null;
+        $price = $this->api('post', 'prices', [
+            'currency' => $currency, 'unit_amount' => $amount, 'recurring' => ['interval' => $interval], 'metadata' => ['plan_id' => $plan->id],
+        ] + (is_string($product) ? ['product' => $product] : ['product_data' => ['name' => app(PlatformSettings::class)->values('site')['name'].' '.$plan->name]]), '247url-price-'.$plan->id.'-'.$interval.'-'.$amount.'-'.$currency.'-'.(is_string($product) ? 'linked' : 'new'));
+        $plan->forceFill(['stripe_'.$period.'_price_id' => $price['id']])->save();
+
+        return $price['id'];
+    }
+
     public function checkout(User $user, Plan $plan, string $interval): string
     {
         abort_unless($this->enabled(), 503, 'Online payments are not enabled yet. Contact us to arrange a plan.');
-        $price = $interval === 'month' ? $plan->stripe_monthly_price_id : $plan->stripe_yearly_price_id;
-        abort_unless($plan->is_active && $plan->is_public && filled($price), 422, 'This plan is not available for online checkout.');
+        abort_unless($plan->is_active && $plan->is_public && $this->purchasable($plan, $interval), 422, 'This plan is not available for online checkout.');
         $billing = app(BillingService::class);
         $renewing = $billing->renewable($user);
         abort_if(! $renewing && $billing->current($user) !== null, 422, 'You already have a subscription. Use Manage billing or contact support.');
@@ -70,6 +96,7 @@ class StripeBillingService
         foreach ($subscriptions['data'] as $subscription) {
             abort_unless(in_array($subscription['status'], ['canceled', 'incomplete_expired'], true), 422, 'A Stripe subscription already exists. Use Manage billing.');
         }
+        $price = $this->priceFor($plan, $interval);
         $pending = DB::table('billing_checkouts')->where('user_id', $user->id)->first();
         if ($pending && now()->lt($pending->expires_at)) {
             abort_unless($pending->price_id === $price, 422, 'Finish or wait for your existing checkout to expire before choosing another plan.');

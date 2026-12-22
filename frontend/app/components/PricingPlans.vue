@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Plan } from '~/types/billing'
 import { money } from '~/utils/billing'
-import { billedYearly, comparisonGroups, featureFor, planAmount, planCheckout, planHighlights, pricingDestination, yearlySaving } from '~/utils/pricing'
+import { billedYearly, comparisonGroups, featureFor, planAmount, planCheckout, planIncluded, planSummary, pricingDestination, yearlySaving } from '~/utils/pricing'
 import type { BillingInterval } from '~/utils/pricing'
 const props = defineProps<{ plans: Plan[] }>()
 const groups = computed(() => comparisonGroups(props.plans))
@@ -14,11 +14,14 @@ const period = (plan: Plan) => billedYearly(plan, interval.value) ? 'year' : 'mo
 const price = (plan: Plan) => { const amount = planAmount(plan, interval.value); return money(amount, plan.currency) }
 const billingNote = (plan: Plan) => plan.monthly_price === 0 ? 'Free forever · no card needed.' : plan.monthly_price === null ? 'Let’s find the right fit.' : billedYearly(plan, interval.value) ? `Billed yearly${yearlySaving(plan) ? ` · save ${yearlySaving(plan)}%` : ''}` : 'Billed monthly'
 const cta = (plan: Plan) => plan.monthly_price === 0 ? 'Get started free' : planCheckout(plan, interval.value) ? 'Choose ' + plan.name : 'Contact us about ' + plan.name
+// Opening one card's full list opens them all, so the cards stay level and comparable.
+const expanded = ref(false)
+const summaryTitle = (index: number) => { const previous = props.plans[index - 1]; return previous && planSummary(props.plans[index]!, previous).some(row => !featureFor(previous, row.key)?.included) ? `Everything in ${previous.name}, plus:` : 'Your essentials, in one place:' }
 const faqs = [
   ['Can I start for free?', 'Yes. Starter is free and includes the core tools to build, publish and share your bio page.'],
   ['What does UPCOMING mean?', 'The feature is planned for that plan and is not available yet. An UPCOMING badge is not a promise of a release date. Choose a plan based on the tools available today.'],
   ['Can I pay yearly?', 'Yes, where a plan shows a yearly price. Paying yearly costs less than twelve monthly payments, and you are billed once for the whole year.'],
-  ['How do I pay for a paid plan?', 'Use the plan button to continue. If the button says “Contact us”, online checkout is not open for that plan yet: message our team and we will set up your subscription and confirm the features you get today.'],
+  ['How do I pay for a paid plan?', 'Use the plan button to continue. You pay securely by card through Stripe. If a button says “Contact us” instead, message our team and we will set up your subscription.'],
   ['Will a pricing change affect my current subscription?', 'Your existing subscription keeps its recorded price for its current term. The team can explain any future renewal changes before you agree to them.'],
 ]
 </script>
@@ -27,7 +30,7 @@ const faqs = [
     <div v-if="!plans.length" class="pricing-empty">No public plans are available right now. <NuxtLink to="/contact">Contact us</NuxtLink>.</div>
     <div v-if="plans.length && hasYearly" class="pricing-interval" role="group" aria-label="Billing period"><button type="button" :aria-pressed="interval==='month'" @click="interval='month'">Monthly</button><button type="button" :aria-pressed="interval==='year'" @click="interval='year'">Yearly<span v-if="bestSaving"> · save {{ bestSaving }}%</span></button></div>
     <div v-if="plans.length" class="pricing-plan-grid" :style="{'--plan-count':plans.length}">
-      <article v-for="plan in plans" :key="plan.id" class="pricing-plan" :class="{'pricing-plan-pro':plan.slug==='pro'}">
+      <article v-for="(plan, index) in plans" :key="plan.id" class="pricing-plan" :class="{'pricing-plan-pro':plan.slug==='pro'}">
         <span v-if="plan.slug==='pro'" class="pricing-recommended">✦ Recommended</span>
         <header><h2>{{ plan.name }}</h2></header>
         <div class="pricing-plan-body">
@@ -35,7 +38,7 @@ const faqs = [
           <p class="pricing-billing-note">{{ billingNote(plan) }}</p>
           <p class="pricing-billing-note">{{ plan.tracking_limit ?? 0 }} active tracking {{ (plan.tracking_limit ?? 0) === 1 ? 'ID' : 'IDs' }}</p><p class="pricing-description">{{ plan.description }}</p>
           <NuxtLink :to="pricingDestination(plan, interval)" data-track-event="select_plan" :data-plan-id="plan.id" :data-interval="period(plan)" class="pricing-plan-button">{{ cta(plan) }} <span aria-hidden="true">↗</span></NuxtLink>
-          <div class="pricing-plan-features"><p>{{ plan.monthly_price===0?'Your essentials, in one place:':'Available now, and what’s next:' }}</p><ul v-if="planHighlights(plan).length"><li v-for="feature in planHighlights(plan)" :key="feature.key"><span>{{ feature.label }}</span><PricingFeatureValue :feature="feature"/></li></ul><ul v-else><li v-for="feature in plan.features" :key="feature">{{ feature }}</li></ul></div>
+          <div class="pricing-plan-features"><p>{{ summaryTitle(index) }}</p><ul v-if="planIncluded(plan).length"><li v-for="feature in planSummary(plan, plans[index-1])" :key="feature.key"><span>{{ feature.label }}</span><PricingFeatureValue :feature="feature"/></li></ul><ul v-else><li v-for="feature in plan.features" :key="feature">{{ feature }}</li></ul><details v-if="planIncluded(plan).length > planSummary(plan, plans[index-1]).length" class="pricing-plan-more" :open="expanded" @toggle="expanded = ($event.target as HTMLDetailsElement).open"><summary><span class="pricing-more-closed">Show all {{ planIncluded(plan).length }} features</span><span class="pricing-more-open">Hide the full list</span><span aria-hidden="true" class="pricing-more-icon">+</span></summary><ul><li v-for="feature in planIncluded(plan)" :key="feature.key"><span>{{ feature.label }}</span><PricingFeatureValue :feature="feature"/></li></ul></details></div>
           <a href="#compare-plans" class="pricing-details-link">See every feature ↓</a>
         </div>
       </article>

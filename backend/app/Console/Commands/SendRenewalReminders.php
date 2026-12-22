@@ -70,7 +70,7 @@ class SendRenewalReminders extends Command
             }
             try {
                 $delivered = Mail::to($subscription->user->email)->send(new RenewalReminderMail($subscription, $days, $context + [
-                    'online' => $stripe->enabled() && ($stripeManaged || filled($subscription->interval === 'year' ? $subscription->plan->stripe_yearly_price_id : $subscription->plan->stripe_monthly_price_id)),
+                    'online' => $stripe->enabled() && ($stripeManaged || $stripe->purchasable($subscription->plan, $subscription->interval === 'year' ? 'year' : 'month')),
                     'resume' => $stripeManaged,
                 ]));
                 if ($delivered === null) {

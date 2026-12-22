@@ -20,7 +20,7 @@ class BillingController extends Controller
         return response()->json(['data' => Plan::where('is_active', true)->where('is_public', true)->orderBy('sort_order')->get()->map(function ($plan) use ($stripe) {
             $data = $plan->only(['id', 'name', 'slug', 'description', 'currency', 'monthly_price', 'yearly_price', 'link_limit', 'tracking_limit', 'features', 'is_default']);
 
-            return $data + ['comparison_features' => PricingCatalog::decorate($plan->comparison_features), 'checkout_monthly' => $stripe->enabled() && filled($plan->stripe_monthly_price_id), 'checkout_yearly' => $stripe->enabled() && filled($plan->stripe_yearly_price_id)];
+            return $data + ['comparison_features' => PricingCatalog::decorate($plan->comparison_features), 'checkout_monthly' => $stripe->purchasable($plan, 'month'), 'checkout_yearly' => $stripe->purchasable($plan, 'year')];
         })]);
     }
 

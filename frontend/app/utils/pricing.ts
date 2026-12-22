@@ -12,10 +12,16 @@ export function featureStatus(feature?: PricingFeature) {
   if (!feature?.included) return 'unavailable'
   return feature.status === 'available' ? 'available' : 'upcoming'
 }
-export function planHighlights(plan: Plan) {
+/** Every feature a plan includes, live ones first. */
+export function planIncluded(plan: Plan) {
   const rows = (plan.comparison_features || []).filter(row => row.included)
-  // Lead with what is live today, so a card never undersells the table below it.
-  return [...rows.filter(row => featureStatus(row) === 'available').slice(0, 6), ...rows.filter(row => featureStatus(row) === 'upcoming').slice(0, 3)]
+  return [...rows.filter(row => featureStatus(row) === 'available'), ...rows.filter(row => featureStatus(row) === 'upcoming')]
+}
+/** What a card shows before it is expanded: what this plan adds to the plan before it, or its first features. */
+export function planSummary(plan: Plan, previous?: Plan, limit = 4) {
+  const rows = planIncluded(plan)
+  const added = previous ? rows.filter(row => !featureFor(previous, row.key)?.included) : []
+  return (added.length ? added : rows).slice(0, limit)
 }
 export type BillingInterval = 'month' | 'year'
 /** A plan is only billed yearly when it has a yearly price; otherwise it falls back to monthly. */

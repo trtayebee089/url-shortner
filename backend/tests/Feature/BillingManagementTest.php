@@ -285,6 +285,34 @@ class BillingManagementTest extends TestCase
         $this->assertSame((string) $subscription->fresh()->ends_at->getTimestamp(), (string) $request['subscription_data']['trial_end']);
     }
 
+    public function test_a_paid_plan_without_a_linked_stripe_price_gets_one_at_checkout(): void
+    {
+        config(['services.stripe.enabled' => true, 'services.stripe.secret' => 'sk_test_example', 'services.stripe.webhook_secret' => 'whsec_example']);
+        $plan = Plan::where('slug', 'pro')->first();
+        $plan->update(['stripe_monthly_price_id' => 'price_pro_month', 'stripe_yearly_price_id' => null, 'monthly_price' => 900, 'yearly_price' => 9000]);
+        $free = Plan::where('is_default', true)->first();
+        $listed = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('id');
+        $this->assertTrue($listed[$plan->id]['checkout_yearly']);
+        $this->assertFalse($listed[$free->id]['checkout_monthly']);
+
+        Sanctum::actingAs(User::factory()->create(['stripe_customer_id' => 'cus_new']), ['*']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.stripe.com/v1/subscriptions*' => Http::response(['data' => []]),
+            'api.stripe.com/v1/prices/price_pro_month' => Http::response(['id' => 'price_pro_month', 'product' => 'prod_pro']),
+            'api.stripe.com/v1/prices' => Http::response(['id' => 'price_pro_year']),
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_year', 'url' => 'https://checkout.stripe.com/year']),
+        ]);
+        $this->postJson('/api/v1/billing/checkout', ['plan_id' => $plan->id, 'interval' => 'year'])->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/year');
+
+        $this->assertSame('price_pro_year', $plan->fresh()->stripe_yearly_price_id);
+        $created = Http::recorded(fn ($request) => $request->url() === 'https://api.stripe.com/v1/prices' && $request->method() === 'POST');
+        $this->assertCount(1, $created);
+        $this->assertSame(['currency' => 'usd', 'unit_amount' => 9000, 'recurring' => ['interval' => 'year'], 'metadata' => ['plan_id' => $plan->id], 'product' => 'prod_pro'], $created->first()[0]->data());
+        $this->assertSame('price_pro_year', Http::recorded()->last()[0]['line_items'][0]['price']);
+        $this->postJson('/api/v1/billing/checkout', ['plan_id' => $free->id, 'interval' => 'month'])->assertUnprocessable();
+    }
+
     public function test_developer_api_and_branding_removal_follow_the_customers_plan(): void
     {
         $billing = app(\App\Services\BillingService::class);
