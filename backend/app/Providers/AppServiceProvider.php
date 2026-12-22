@@ -12,6 +12,7 @@ use App\Services\RolePermissions;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -60,7 +61,25 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (SocialiteWasCalled $event) {
             $event->extendSocialite('apple', AppleProvider::class);
         });
-        ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('shortener.frontend_url'), '/').'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset()));
+        ResetPassword::toMailUsing(function ($user, string $token) {
+            $site = app(PlatformSettings::class)->values('site')['name'];
+            $minutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
+
+            $url = rtrim((string) config('shortener.frontend_url'), '/').'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset());
+
+            return (new MailMessage)->subject('Reset your '.$site.' password')->action('Choose a new password', $url)->view(['emails.action', 'emails.action-text'], [
+                'site' => $site,
+                'name' => $user->name ?? null,
+                'eyebrow' => 'Account security',
+                'heading' => 'Reset your password',
+                'preheader' => 'Use this link to choose a new password for your account.',
+                'lines' => ['We received a request to reset the password for your '.$site.' account. Choose a new one with the button below.'],
+                'url' => $url,
+                'label' => 'Choose a new password',
+                'note' => 'This link works for '.$minutes.' minutes. If you did not ask for a password reset, you can ignore this email and your password stays the same.',
+                'footnote' => 'You are receiving this because a password reset was requested for this address.',
+            ]);
+        });
 
         RateLimiter::for('bio-username', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('bio-subscribe', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
