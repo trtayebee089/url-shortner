@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { safeCreatorIntent } from '../../utils/creatorIntent'
+import { continueAfterAuth } from '../../utils/planCheckout'
 const intent = useCookie<string | null>('creator-next', { path: '/', sameSite: 'lax', secure: import.meta.env.PROD })
 
 useSeoPage('Completing sign-in', 'Completing your secure social sign-in.', '/auth/complete')
 const route = useRoute()
 const { finishSocialLogin } = useAuth()
+const { request } = useApi()
 const error = ref('')
 
 onMounted(async () => {
@@ -18,9 +19,9 @@ onMounted(async () => {
 
   try {
     const response = await finishSocialLogin(ticket)
-    const next = safeCreatorIntent(intent.value)
-    if (response.data.user.email_verified_at) intent.value = null
-    await navigateTo(response.data.user.email_verified_at ? (response.data.user.role === 'superadmin' || response.data.user.management_permissions?.length ? '/admin' : next || '/dashboard') : '/verify-email', { replace: true })
+    const account = response.data.user
+    if (account.email_verified_at && (account.role === 'superadmin' || account.management_permissions?.length)) await navigateTo('/admin', { replace: true })
+    else await continueAfterAuth(request, intent, '/dashboard', { replace: true })
   } catch {
     error.value = 'Social sign-in expired or could not be completed. Please try again.'
   }

@@ -10,6 +10,7 @@ use App\Services\BillingService;
 use App\Services\PricingCatalog;
 use App\Services\StripeBillingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,7 @@ class BillingController extends Controller
             'history' => Subscription::where('user_id', $user->id)->with('plan')->latest('id')->limit(30)->get()->makeHidden(['notes']),
             'payments' => ManualPayment::whereHas('subscription', fn ($q) => $q->where('user_id', $user->id))->latest('id')->limit(30)->get()->makeHidden(['notes', 'recorded_by']),
             'renewal_available' => $stripe->enabled() && $billing->renewable($user) !== null,
+            'pending_checkout' => $this->pendingCheckout($user, $billing, $stripe),
             'links_used' => $user->links()->count(), 'stripe_enabled' => $stripe->enabled(), 'portal_available' => $stripe->enabled() && filled($user->stripe_customer_id),
         ]]);
     }
@@ -49,6 +51,37 @@ class BillingController extends Controller
         } finally {
             $lock->release();
         }
+    }
+
+    /** Lets a customer who started a checkout and left it stay on the free plan without further reminders. */
+    public function dismissCheckout(Request $request, BillingService $billing)
+    {
+        // A paid checkout is kept: it is the customer's purchase record.
+        if ($billing->current($request->user()) === null) {
+            DB::table('billing_checkouts')->where('user_id', $request->user()->id)->delete();
+        }
+
+        return response()->json(['data' => null]);
+    }
+
+    /** The plan a customer chose and went to pay for, when no subscription followed within the last 30 days. */
+    private function pendingCheckout($user, BillingService $billing, StripeBillingService $stripe): ?array
+    {
+        $checkout = DB::table('billing_checkouts')->where('user_id', $user->id)->first();
+        if (! $checkout || ! $stripe->enabled() || $billing->current($user) !== null) {
+            return null;
+        }
+        $started = Carbon::parse($checkout->expires_at)->subMinutes(31);
+        if ($started->lt(now()->subDays(30)) || Subscription::where('user_id', $user->id)->where('created_at', '>=', $started)->exists()) {
+            return null;
+        }
+        $plan = Plan::where('is_active', true)->where('is_public', true)->where(fn ($q) => $q->where('stripe_monthly_price_id', $checkout->price_id)->orWhere('stripe_yearly_price_id', $checkout->price_id))->first();
+        if (! $plan) {
+            return null;
+        }
+        $interval = $plan->stripe_monthly_price_id === $checkout->price_id ? 'month' : 'year';
+
+        return ['plan_id' => $plan->id, 'plan_name' => $plan->name, 'interval' => $interval, 'amount' => $interval === 'month' ? $plan->monthly_price : $plan->yearly_price, 'currency' => $plan->currency];
     }
 
     public function portal(Request $request, StripeBillingService $stripe)

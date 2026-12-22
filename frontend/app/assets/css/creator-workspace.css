@@ -47,3 +47,13 @@
 .admin-workspace .admin-table thead{background:#f8f8f5}
 @media(max-width:767px){.admin-workspace .workspace-desktop-sidebar{display:none}}
 @media(prefers-reduced-motion:reduce){.admin-chevron{transition:none}}
+
+.account-notices{display:grid;gap:12px;padding:20px 20px 0;max-width:1180px;margin:0 auto;width:100%}
+.account-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:16px 20px;border:1px solid #e6d9a8;border-radius:14px;background:#fffbea;color:#252b22}
+.account-notice[data-kind="payment"]{border-color:#cfe0b0;background:#f4f9e6}
+.account-notice>div:first-child{flex:1 1 320px;min-width:0}
+.account-notice h2{font-size:15px;font-weight:700;margin:0}
+.account-notice p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:#4b5046;overflow-wrap:anywhere}
+.account-notice-actions{display:flex;flex-wrap:wrap;gap:8px}
+.account-notice-note{margin:0;font-size:13px;color:#31573d}
+.account-notice-note[data-tone="error"]{color:#b42318}

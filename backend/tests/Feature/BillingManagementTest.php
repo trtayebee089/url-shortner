@@ -285,6 +285,42 @@ class BillingManagementTest extends TestCase
         $this->assertSame((string) $subscription->fresh()->ends_at->getTimestamp(), (string) $request['subscription_data']['trial_end']);
     }
 
+    public function test_an_unverified_customer_can_pay_and_is_reminded_of_an_unfinished_checkout(): void
+    {
+        config(['services.stripe.enabled' => true, 'services.stripe.secret' => 'sk_test_example', 'services.stripe.webhook_secret' => 'whsec_example']);
+        $plan = Plan::where('slug', 'pro')->first();
+        $plan->update(['stripe_monthly_price_id' => 'price_pro_month', 'monthly_price' => 900]);
+        $user = User::factory()->unverified()->create(['stripe_customer_id' => 'cus_unverified']);
+        Sanctum::actingAs($user, ['*']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.stripe.com/v1/subscriptions*' => Http::response(['data' => []]),
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_pending', 'url' => 'https://checkout.stripe.com/pending']),
+        ]);
+
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.pending_checkout', null);
+        $this->postJson('/api/v1/billing/checkout', ['plan_id' => $plan->id, 'interval' => 'month'])->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/pending');
+        // Paying does not unlock the workspace: that still waits for a confirmed email address.
+        $this->getJson('/api/v1/dashboard')->assertForbidden();
+
+        $this->getJson('/api/v1/billing')->assertOk()
+            ->assertJsonPath('data.pending_checkout.plan_id', $plan->id)
+            ->assertJsonPath('data.pending_checkout.interval', 'month')
+            ->assertJsonPath('data.pending_checkout.amount', 900);
+
+        // Once a subscription follows the checkout there is nothing left to remind about.
+        $subscription = Subscription::create(['user_id' => $user->id, 'plan_id' => $plan->id, 'status' => 'active', 'interval' => 'month', 'amount' => 900, 'currency' => 'USD', 'starts_at' => now(), 'ends_at' => now()->addMonth()]);
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.pending_checkout', null);
+        $this->deleteJson('/api/v1/billing/checkout')->assertOk();
+        $this->assertDatabaseHas('billing_checkouts', ['user_id' => $user->id]);
+
+        $subscription->delete();
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.pending_checkout.plan_name', $plan->name);
+        $this->deleteJson('/api/v1/billing/checkout')->assertOk();
+        $this->assertDatabaseMissing('billing_checkouts', ['user_id' => $user->id]);
+        $this->getJson('/api/v1/billing')->assertOk()->assertJsonPath('data.pending_checkout', null);
+    }
+
     public function test_a_paid_plan_without_a_linked_stripe_price_gets_one_at_checkout(): void
     {
         config(['services.stripe.enabled' => true, 'services.stripe.secret' => 'sk_test_example', 'services.stripe.webhook_secret' => 'whsec_example']);

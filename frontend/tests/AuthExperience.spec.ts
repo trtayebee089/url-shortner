@@ -33,6 +33,45 @@ describe('authentication experience', () => {
     expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/dashboard/bio?template=bloom&section=appearance')
     expect(intent.value).toBeNull()
   })
+  it('sends a visitor who picked a plan straight to Stripe after signing in or registering', async () => {
+    const { global, request } = setup()
+    request.mockResolvedValue({ data: { url: 'https://checkout.stripe.com/c/pay' } })
+    const intent = { value: '/dashboard/billing?plan=4&interval=year' as string | null }
+    vi.stubGlobal('useCookie', () => intent)
+    // Not yet verified: paying comes first, confirming the email address happens from the dashboard.
+    vi.stubGlobal('useAuth', () => ({ login: vi.fn().mockResolvedValue({ data: { user: { email_verified_at: null } } }), register: vi.fn().mockResolvedValue({ data: { user: { email_verified_at: null } } }) }))
+    for (const component of [Login, Register]) {
+      intent.value = '/dashboard/billing?plan=4&interval=year'
+      vi.mocked(navigateTo).mockClear(); request.mockClear()
+      const wrapper = mount(component, { global })
+      await flushPromises()
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(request).toHaveBeenCalledWith('billing/checkout', { method: 'POST', body: { plan_id: 4, interval: 'year' } })
+      expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay', { external: true })
+      expect(intent.value).toBeNull()
+    }
+  })
+  it('falls back to the billing page when checkout cannot start, and keeps plain sign-ups on email verification', async () => {
+    const { global, request } = setup()
+    request.mockRejectedValue({ data: { message: 'You already have a subscription.' } })
+    const intent = { value: '/dashboard/billing?plan=2' as string | null }
+    vi.stubGlobal('useCookie', () => intent)
+    vi.stubGlobal('useAuth', () => ({ login: vi.fn().mockResolvedValue({ data: { user: { email_verified_at: '2026-11-05' } } }), register: vi.fn().mockResolvedValue({ data: { user: { email_verified_at: null } } }) }))
+    const login = mount(Login, { global })
+    await flushPromises()
+    await login.get('form').trigger('submit')
+    await flushPromises()
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/dashboard/billing?plan=2')
+
+    vi.mocked(navigateTo).mockClear(); request.mockClear()
+    const register = mount(Register, { global })
+    await flushPromises()
+    await register.get('form').trigger('submit')
+    await flushPromises()
+    expect(request).not.toHaveBeenCalled()
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/verify-email')
+  })
   it('renders email and password forms with enabled social options', () => {
     const { global } = setup()
     for (const component of [Login, Register]) {

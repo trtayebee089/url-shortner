@@ -48,17 +48,20 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::post('links', [LinkController::class, 'store'])->middleware(['link.creator', 'throttle:link-create']);
     Route::post('abuse-reports', [AbuseReportController::class, 'store'])->middleware('throttle:abuse-reports');
 
+    // A new customer may pay for a plan before confirming their email address; everything else waits for verification.
+    Route::prefix('billing')->middleware(['auth:sanctum', 'active', 'abilities:account:manage'])->group(function () {
+        Route::get('/', [BillingController::class, 'show']);
+        Route::get('invoices', [InvoiceController::class, 'customerIndex']);
+        Route::get('invoices/{invoice}/download', [InvoiceController::class, 'customerDownload'])->middleware('throttle:30,1');
+        Route::get('receipt', [BillingController::class, 'receipt'])->middleware('throttle:30,1');
+        Route::post('checkout', [BillingController::class, 'checkout'])->middleware('throttle:auth');
+        Route::delete('checkout', [BillingController::class, 'dismissCheckout'])->middleware('throttle:auth');
+        Route::post('portal', [BillingController::class, 'portal'])->middleware('throttle:auth');
+    });
+
     Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
         Route::get('tracking-settings', [CustomerTrackingController::class, 'show'])->middleware('abilities:account:manage');
         Route::put('tracking-settings', [CustomerTrackingController::class, 'update'])->middleware(['abilities:account:manage', 'throttle:30,1']);
-        Route::prefix('billing')->middleware('abilities:account:manage')->group(function () {
-            Route::get('/', [BillingController::class, 'show']);
-            Route::get('invoices', [InvoiceController::class, 'customerIndex']);
-            Route::get('invoices/{invoice}/download', [InvoiceController::class, 'customerDownload'])->middleware('throttle:30,1');
-            Route::get('receipt', [BillingController::class, 'receipt'])->middleware('throttle:30,1');
-            Route::post('checkout', [BillingController::class, 'checkout'])->middleware('throttle:auth');
-            Route::post('portal', [BillingController::class, 'portal'])->middleware('throttle:auth');
-        });
         Route::prefix('management')->middleware(['abilities:admin'])->controller(ManagementController::class)->group(function () {
             Route::prefix('invoices')->middleware('superadmin')->controller(InvoiceController::class)->group(function () {
                 Route::get('/', 'index');

@@ -12,6 +12,7 @@ export interface Plan {
   checkout_monthly?: boolean; checkout_yearly?: boolean
   tracking_limit?: number; tracking_limit_automatic?: boolean; feed_image_url?: string | null
 }
+export interface PendingCheckout { plan_id: number; plan_name: string; interval: 'month' | 'year'; amount: number | null; currency: string }
 export interface CustomerPlan { name: string; paid: boolean; interval: 'month' | 'year' | null; ends_at: string | null; renews: boolean }
 export interface Customer { id: number; name: string; email: string; role: string; status: string; email_verified_at?: string | null; links_count?: number; created_at: string; current_plan?: CustomerPlan | null }
 export interface StaffRole { id: number; name: string; slug: string; is_system: boolean; is_active: boolean; permissions: string[]; users_count: number }

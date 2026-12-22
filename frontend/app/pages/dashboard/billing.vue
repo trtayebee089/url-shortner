@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { ApiEnvelope } from '~/types/api'
-import type { Plan, Subscription, Payment } from '~/types/billing'
+import type { Plan, Subscription, Payment, PendingCheckout } from '~/types/billing'
 import { money, billingDate } from '~/utils/billing'
 import { billedYearly, planAmount, planCheckout, yearlySaving } from '~/utils/pricing'
 import { behaviourDelivered } from '~/utils/tracking'
 definePageMeta({layout:'dashboard',middleware:'auth'})
 useSeoMeta({title:'Billing & subscription'})
 const {request}=useApi(),route=useRoute()
-interface Billing {plan:Plan;subscription:Subscription|null;history:Subscription[];payments:Payment[];links_used:number;stripe_enabled:boolean;renewal_available?:boolean;portal_available:boolean}
+interface Billing {plan:Plan;subscription:Subscription|null;history:Subscription[];payments:Payment[];links_used:number;stripe_enabled:boolean;pending_checkout?:PendingCheckout|null;renewal_available?:boolean;portal_available:boolean}
 const {data,pending,error,refresh}=await useAsyncData('customer-billing',()=>request<ApiEnvelope<Billing>>('billing'))
 const {data:plans}=await useAsyncData('billing-plans',()=>request<ApiEnvelope<Plan[]>>('plans'))
 onMounted(() => { if (route.query.checkout === 'success') request('billing/receipt').catch(() => {}) })
