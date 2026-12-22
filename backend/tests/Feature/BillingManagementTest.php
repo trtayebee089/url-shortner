@@ -146,6 +146,25 @@ class BillingManagementTest extends TestCase
         $this->assertSame('cancelled', Subscription::find($id)->effective_status);
     }
 
+    public function test_customers_list_shows_each_customers_current_plan(): void
+    {
+        $free = User::factory()->create(['email' => 'free@example.test']);
+        $paid = User::factory()->create(['email' => 'paid@example.test']);
+        $lapsed = User::factory()->create(['email' => 'lapsed@example.test']);
+        $pro = Plan::where('slug', 'pro')->firstOrFail();
+        Subscription::create(['user_id' => $paid->id, 'plan_id' => $pro->id, 'status' => 'active', 'interval' => 'year', 'amount' => 9000, 'currency' => 'USD', 'starts_at' => now()->subDay(), 'ends_at' => now()->addYear()]);
+        Subscription::create(['user_id' => $lapsed->id, 'plan_id' => $pro->id, 'status' => 'active', 'interval' => 'month', 'amount' => 900, 'currency' => 'USD', 'starts_at' => now()->subMonths(2), 'ends_at' => now()->subMonth()]);
+        $this->admin();
+        $default = Plan::where('is_default', true)->value('name');
+        $rows = collect($this->getJson('/api/v1/management/customers')->assertOk()->json('data.data'))->keyBy('email');
+        $this->assertSame(['name' => $pro->name, 'paid' => true, 'interval' => 'year', 'renews' => false], \Illuminate\Support\Arr::only($rows['paid@example.test']['current_plan'], ['name', 'paid', 'interval', 'renews']));
+        $this->assertNotNull($rows['paid@example.test']['current_plan']['ends_at']);
+        // No subscription, or one that has ended, means the default plan.
+        foreach (['free@example.test', 'lapsed@example.test'] as $email) {
+            $this->assertSame(['name' => $default, 'paid' => false, 'interval' => null, 'ends_at' => null, 'renews' => false], $rows[$email]['current_plan']);
+        }
+    }
+
     public function test_customers_export_as_csv_and_excel_with_filters_permission_and_audit(): void
     {
         $customer = User::factory()->create();

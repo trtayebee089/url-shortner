@@ -39,7 +39,22 @@ class ManagementController extends Controller
     {
         $data = $request->validate(['search' => 'nullable|string|max:120', 'status' => 'nullable|in:active,suspended', 'page' => 'nullable|integer|min:1']);
 
-        return response()->json(['data' => $this->customerQuery($data)->paginate(20)]);
+        $page = $this->customerQuery($data)->paginate(20);
+        // Plan details are billing information: shown only to staff who may see subscriptions.
+        if ($request->user()->canManage('subscriptions.view')) {
+            // One query for the whole page. Ordered by id so each customer's newest active subscription wins.
+            $current = Subscription::whereIn('user_id', $page->getCollection()->pluck('id'))->whereIn('status', ['active', 'trialing'])
+                ->where('starts_at', '<=', now())->where('ends_at', '>', now())->with('plan:id,name,is_default')->orderBy('id')->get()->keyBy('user_id');
+            $default = Plan::where('is_default', true)->value('name');
+            $page->getCollection()->each(function (User $user) use ($current, $default) {
+                $subscription = $current->get($user->id);
+                $user->setAttribute('current_plan', $subscription?->plan
+                    ? ['name' => $subscription->plan->name, 'paid' => ! $subscription->plan->is_default, 'interval' => $subscription->interval, 'ends_at' => $subscription->ends_at, 'renews' => $subscription->provider === 'stripe' && ! $subscription->cancel_at_period_end]
+                    : ['name' => $default ?? 'Free', 'paid' => false, 'interval' => null, 'ends_at' => null, 'renews' => false]);
+            });
+        }
+
+        return response()->json(['data' => $page]);
     }
 
     /** Downloads the customers matching the current search and status filter as CSV or Excel. */

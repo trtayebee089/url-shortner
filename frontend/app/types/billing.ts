@@ -12,7 +12,8 @@ export interface Plan {
   checkout_monthly?: boolean; checkout_yearly?: boolean
   tracking_limit?: number; tracking_limit_automatic?: boolean; feed_image_url?: string | null
 }
-export interface Customer { id: number; name: string; email: string; role: string; status: string; email_verified_at?: string | null; links_count?: number; created_at: string }
+export interface CustomerPlan { name: string; paid: boolean; interval: 'month' | 'year' | null; ends_at: string | null; renews: boolean }
+export interface Customer { id: number; name: string; email: string; role: string; status: string; email_verified_at?: string | null; links_count?: number; created_at: string; current_plan?: CustomerPlan | null }
 export interface StaffRole { id: number; name: string; slug: string; is_system: boolean; is_active: boolean; permissions: string[]; users_count: number }
 export interface Subscription { id: number; user_id: number; plan_id: number; user?: Customer; plan: Plan; status: string; effective_status: string; interval: string; amount: number; currency: string; starts_at: string; ends_at: string; provider: string; cancel_at_period_end: boolean }
 export interface Payment { id: number; amount: number; currency: string; status: string; method: string; reference: string; paid_at: string; subscription: Subscription }
