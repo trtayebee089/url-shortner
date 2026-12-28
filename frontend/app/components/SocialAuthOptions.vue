@@ -21,9 +21,8 @@ async function connect(provider: 'google' | 'apple') {
 </script>
 
 <template>
-  <div class="mt-6">
-    <div class="flex items-center gap-3 text-xs text-text-muted"><span class="h-px flex-1 bg-border"/><span>or continue with</span><span class="h-px flex-1 bg-border"/></div>
-    <div class="mt-4 grid gap-2">
+  <div class="mb-6">
+    <div class="grid gap-2">
       <button type="button" class="btn-secondary w-full cursor-pointer" :disabled="pending !== null" @click="connect('google')">
         <svg class="size-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.22c0-.68-.06-1.36-.18-2.02H12v3.82h5.24a4.49 4.49 0 0 1-1.94 2.94v2.44h3.14c1.84-1.7 2.91-4.2 2.91-7.18Z"/><path fill="#34A853" d="M12 21.73c2.62 0 4.83-.87 6.44-2.33l-3.14-2.44c-.87.59-1.98.94-3.3.94-2.54 0-4.68-1.71-5.45-4.01H3.31v2.52A9.73 9.73 0 0 0 12 21.73Z"/><path fill="#FBBC05" d="M6.55 13.89a5.85 5.85 0 0 1 0-3.78V7.59H3.31a9.73 9.73 0 0 0 0 8.82l3.24-2.52Z"/><path fill="#EA4335" d="M12 6.1c1.39 0 2.63.48 3.61 1.42l2.71-2.71A9.27 9.27 0 0 0 12 2.27a9.73 9.73 0 0 0-8.69 5.32l3.24 2.52C7.32 7.81 9.46 6.1 12 6.1Z"/></svg>
         {{ pending === 'google' ? 'Connecting…' : 'Continue with Google' }}
@@ -34,5 +33,6 @@ async function connect(provider: 'google' | 'apple') {
       </button>
     </div>
     <p v-if="error" class="mt-3 text-xs text-danger" role="alert">{{ error }}</p>
+    <div class="mt-6 flex items-center gap-3 text-xs text-text-muted"><span class="h-px flex-1 bg-border"/><span>or continue with email</span><span class="h-px flex-1 bg-border"/></div>
   </div>
 </template>

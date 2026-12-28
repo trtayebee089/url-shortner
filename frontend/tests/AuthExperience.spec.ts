@@ -84,6 +84,16 @@ describe('authentication experience', () => {
     }
   })
 
+  it('puts the social options above the form and the reset link beside the remember checkbox', () => {
+    const { global } = setup()
+    for (const component of [Login, Register]) {
+      const html = mount(component, { global }).html()
+      expect(html.indexOf('Continue with Apple')).toBeLessThan(html.indexOf('<form'))
+    }
+    const row = mount(Login, { global }).get('input[type="checkbox"]').element.closest('div')
+    expect(row?.textContent).toContain('Forgot password?')
+  })
+
   it('starts each provider at the configured API origin and shows a loading state', async () => {
     setup()
     const navigate = vi.fn().mockReturnValue(new Promise(() => {}))
