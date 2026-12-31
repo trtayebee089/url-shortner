@@ -237,6 +237,15 @@ export default defineNuxtConfig({
       },
     },
 
+    // The address carries the unsubscribe token: keep it out of referrers.
+    '/unsubscribe': {
+      headers: {
+        'X-Robots-Tag': 'noindex, nofollow, noarchive',
+        'Cache-Control': 'private, no-store, max-age=0',
+        'Referrer-Policy': 'no-referrer',
+      },
+    },
+
     /**
      * If Nuxt itself exposes any /api/* routes,
      * prevent them from being indexed or cached publicly.

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PlatformSetting;
 use App\Services\AdvertisingTracking;
 use App\Services\BillingService;
+use App\Services\FollowUps\Timing;
 use App\Services\PlatformSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class PlatformSettingsController extends Controller
 
     public function update(Request $request, string $section, PlatformSettings $settings)
     {
-        abort_unless(in_array($section, ['site', 'stripe', 'smtp', 'tracking', 'feed', 'hosting']), 404);
+        abort_unless(in_array($section, ['site', 'stripe', 'smtp', 'tracking', 'feed', 'hosting', 'followups']), 404);
         if ($section === 'tracking') {
             $request->validate(['version' => ['required', 'integer', 'min:0']]);
             $values = AdvertisingTracking::validate($request->all(), true);
@@ -38,6 +39,7 @@ class PlatformSettingsController extends Controller
         }
         $rules = match ($section) {
             'feed' => ['enabled' => ['required', 'boolean'], 'include_free' => ['required', 'boolean']],
+            'followups' => ['enabled' => ['required', 'boolean'], 'test_mode' => ['required', 'boolean'], 'test_email' => ['nullable', 'email:rfc', 'max:254']] + collect(Timing::DAYS)->mapWithKeys(fn ($day, $key) => ['day_'.$key => ['sometimes', 'integer', 'between:1,60']])->all(),
             'hosting' => ['enabled' => ['required', 'boolean'], 'api_token' => ['nullable', 'string', 'max:500'], 'username' => ['nullable', 'string', 'regex:/^[a-z0-9_]+$/i', 'max:64'], 'website' => ['nullable', 'string', 'regex:/^[a-z0-9.-]+$/i', 'max:191'], 'dns_target' => ['nullable', 'string', 'regex:/^[a-z0-9.:-]+$/i', 'max:191']],
             'site' => ['name' => ['required', 'string', 'max:80'], 'tagline' => ['nullable', 'string', 'max:240'], 'support_email' => ['required', 'email:rfc', 'max:254'], 'abuse_email' => ['required', 'email:rfc', 'max:254'], 'phone' => ['nullable', 'string', 'max:60'], 'address' => ['nullable', 'string', 'max:500'], 'copyright' => ['required', 'string', 'max:120']],
             'stripe' => ['enabled' => ['required', 'boolean'], 'publishable_key' => ['nullable', 'string', 'regex:/^pk_(test|live)_[A-Za-z0-9]+$/', 'max:255'], 'secret' => ['nullable', 'string', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/', 'max:255'], 'webhook_secret' => ['nullable', 'string', 'regex:/^whsec_[A-Za-z0-9]+$/', 'max:255']],
@@ -60,6 +62,17 @@ class PlatformSettingsController extends Controller
             }
             if (filled($effective['publishable_key']) && str_contains($effective['publishable_key'], '_live_') !== str_contains($effective['secret'], '_live_')) {
                 throw ValidationException::withMessages(['publishable_key' => 'Publishable and secret keys must use the same Stripe mode.']);
+            }
+        }
+        if ($section === 'followups') {
+            $effective['test_email'] = (string) ($effective['test_email'] ?? '');
+            // Checked on the saved values too, so the order also holds when only one of two days is changed.
+            foreach (Timing::SERIES as $series) {
+                foreach (array_slice($series, 1) as $index => $key) {
+                    if ($effective['day_'.$key] <= $effective['day_'.$series[$index]]) {
+                        throw ValidationException::withMessages(['day_'.$key => 'A later reminder must be sent on a later day than the one before it.']);
+                    }
+                }
             }
         }
         if ($section === 'hosting' && $effective['enabled']) {

@@ -9,7 +9,7 @@ return [
     'cache_ttl_seconds' => (int) env('SHORT_LINK_CACHE_TTL', 3600),
     'negative_cache_ttl_seconds' => (int) env('SHORT_LINK_NEGATIVE_CACHE_TTL', 60),
     'allow_anonymous' => (bool) env('ALLOW_ANONYMOUS_LINKS', true),
-    'reserved_aliases' => array_unique(array_merge(['templates', 'solutions', 'integrations', 'help', 'for'], array_filter(array_map('trim', explode(',', env(
+    'reserved_aliases' => array_unique(array_merge(['templates', 'solutions', 'integrations', 'help', 'for', 'unsubscribe'], array_filter(array_map('trim', explode(',', env(
         'SHORT_RESERVED_ALIASES',
         'admin,billing,management,api,login,register,dashboard,settings,pricing,about,contact,terms,privacy,auth,logout,robots.txt,sitemap.xml,features,faq,resources,verify-email,forgot-password,reset-password,blog,docs'
     )))))),

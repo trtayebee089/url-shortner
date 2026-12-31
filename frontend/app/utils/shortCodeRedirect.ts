@@ -16,6 +16,7 @@ const frontendRoutes = new Set([
   'help',
   'for',
   'forgot-password',
+  'unsubscribe',
   'login',
   'pricing',
   'privacy',

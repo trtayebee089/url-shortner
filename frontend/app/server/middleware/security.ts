@@ -28,7 +28,7 @@ export default defineEventHandler((event) => {
   if (path.startsWith('/api/')) {
     setResponseHeader(event, 'Cache-Control', 'private, no-store')
   }
-  if (/^\/(admin(?:\/|$)|dashboard(?:\/|$)|login$|register$|forgot-password$|reset-password$|verify-email$)/.test(path)) {
+  if (/^\/(admin(?:\/|$)|dashboard(?:\/|$)|login$|register$|forgot-password$|reset-password$|verify-email$|unsubscribe$)/.test(path)) {
     setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
     setResponseHeader(event, 'Cache-Control', 'private, no-store, max-age=0')
   }

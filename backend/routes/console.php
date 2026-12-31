@@ -16,4 +16,6 @@ Schedule::command('queue:monitor '.config('queue.default').':analytics --max=100
 
 // Runs twice so a morning delivery failure is retried the same day; each reminder is only ever sent once.
 Schedule::command('billing:send-renewal-reminders')->twiceDailyAt(9, 15)->timezone('Asia/Dhaka')->withoutOverlapping();
+// Asks each follow-up rule who is due. A message stays due for 48 hours, so a missed run loses nothing.
+Schedule::command('followups:run')->hourly()->withoutOverlapping();
 Schedule::command('bio:prune')->dailyAt('02:45')->timezone('Asia/Dhaka')->withoutOverlapping();

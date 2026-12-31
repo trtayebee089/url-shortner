@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\PlatformSetting;
+use App\Services\FollowUps\Messages;
+use App\Services\FollowUps\Timing;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
@@ -27,6 +30,8 @@ class PlatformSettings
             'branding' => ['logo' => null, 'favicon' => null],
             'tracking' => ['enabled' => false, 'entries' => [], 'custom_head' => '', 'custom_body' => '', 'custom_consent' => true, 'custom_domains' => []],
             'feed' => ['enabled' => true, 'include_free' => true],
+            // Off by default, and test mode on: a fresh install sends nothing, and switching on first reaches only the test address.
+            'followups' => ['enabled' => false, 'test_mode' => true, 'test_email' => ''] + collect(Timing::DAYS)->mapWithKeys(fn ($day, $key) => ['day_'.$key => $day])->all(),
             'hosting' => ['enabled' => false, 'api_token' => '', 'username' => '', 'website' => '', 'dns_target' => ''],
             'stripe' => ['enabled' => (bool) ($this->baseline['stripe']['enabled'] ?? false), 'publishable_key' => '', 'secret' => $this->baseline['stripe']['secret'] ?? '', 'webhook_secret' => $this->baseline['stripe']['webhook_secret'] ?? ''],
             'smtp' => ['enabled' => ($this->baseline['mail']['default'] ?? 'log') === 'smtp', 'host' => $this->baseline['mail']['mailers']['smtp']['host'] ?? '', 'port' => (int) ($this->baseline['mail']['mailers']['smtp']['port'] ?? 587), 'encryption' => (($this->baseline['mail']['mailers']['smtp']['scheme'] ?? null) ?: ((int) ($this->baseline['mail']['mailers']['smtp']['port'] ?? 587) === 465 ? 'smtps' : 'smtp')) === 'smtps' ? 'ssl' : 'tls', 'username' => $this->baseline['mail']['mailers']['smtp']['username'] ?? '', 'password' => $this->baseline['mail']['mailers']['smtp']['password'] ?? '', 'from_address' => $this->baseline['mail']['from']['address'] ?? '', 'from_name' => $this->baseline['mail']['from']['name'] ?? '247.bd'],
@@ -45,7 +50,7 @@ class PlatformSettings
     public function adminSettings(): array
     {
         $result = [];
-        foreach (['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed', 'hosting'] as $section) {
+        foreach (['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed', 'hosting', 'followups'] as $section) {
             $values = $this->values($section);
             foreach ($section === 'stripe' ? ['secret', 'webhook_secret'] : ($section === 'smtp' ? ['password'] : ($section === 'hosting' ? ['api_token'] : [])) as $key) {
                 $values[$key.'_configured'] = filled($values[$key]);
@@ -53,6 +58,7 @@ class PlatformSettings
             }
             $result[$section] = ['values' => $values, 'version' => $this->stored($section)?->version ?? 0, 'configured_in_admin' => $this->stored($section) !== null];
         }
+        $result['followup_messages'] = collect(Messages::LABELS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'timed' => isset(Timing::DAYS[$key]), 'sent' => Schema::hasTable('followup_sends') ? DB::table('followup_sends')->where('key', $key)->where('test', false)->count() : 0])->values()->all();
         $result['public'] = $this->publicSettings();
         $result['stripe_webhook_url'] = url('/api/v1/billing/stripe/webhook');
         $result['feed_urls'] = ['xml' => rtrim(config('shortener.frontend_url'), '/').'/feeds/packages.xml', 'csv' => rtrim(config('shortener.frontend_url'), '/').'/feeds/packages.csv'];

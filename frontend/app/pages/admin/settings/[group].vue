@@ -12,7 +12,7 @@ const group = settingsGroups.find(item => item.id === String(route.params.group)
 if (!group) throw createError({ statusCode: 404, statusMessage: 'Settings page not found', fatal: true })
 useSeoMeta({ title: `${group.label} · Settings` })
 interface SectionData { values: Record<string, any>; version: number; configured_in_admin: boolean }
-interface SettingsData { site: SectionData; branding: SectionData; stripe: SectionData; smtp: SectionData; tracking: SectionData; feed: SectionData; hosting: SectionData; public: PublicSiteSettings; stripe_webhook_url: string; feed_urls: { xml: string; csv: string } }
+interface SettingsData { site: SectionData; branding: SectionData; stripe: SectionData; smtp: SectionData; tracking: SectionData; feed: SectionData; hosting: SectionData; followups: SectionData; followup_messages: { key: string; label: string; timed: boolean; sent: number }[]; public: PublicSiteSettings; stripe_webhook_url: string; feed_urls: { xml: string; csv: string } }
 const { request } = useApi()
 const publicSite = useSiteSettings()
 const tabs: { id: Section; label: string; description: string }[] = [
@@ -23,15 +23,16 @@ const tabs: { id: Section; label: string; description: string }[] = [
   { id: 'tracking', label: 'Advertising and analytics tags', description: 'Connect Meta Pixel, Google Tag Manager, Google Ads and TikTok to your website and app events.' },
   { id: 'feed', label: 'Package product feed', description: 'Automatic XML and CSV product feeds of your current subscription packages.' },
   { id: 'hosting', label: 'Custom domains', description: 'Connects customers’ own domains to their pages through your Hostinger account.' },
+  { id: 'followups', label: 'Follow-up emails', description: 'Once an hour, customers who stalled get one reminder each: email not confirmed, nothing created, page not published, checkout or payment not finished, plan ended.' },
 ]
 const saved = ref<SettingsData | null>(null)
-const forms = reactive<Record<Section, Record<string, any>>>({ site: {}, branding: {}, stripe: {}, smtp: {}, tracking: { enabled: false, entries: [] }, feed: {}, hosting: {} })
+const forms = reactive<Record<Section, Record<string, any>>>({ site: {}, branding: {}, stripe: {}, smtp: {}, tracking: { enabled: false, entries: [] }, feed: {}, hosting: {}, followups: {} })
 const trackingForm = computed<TrackingConfig>({ get: () => forms.tracking as TrackingConfig, set: value => { forms.tracking = value } })
 const pending = ref(true), saving = ref(false), failure = ref(''), message = ref('')
 const files = reactive<{ logo: File | null; favicon: File | null }>({ logo: null, favicon: null })
 function accept(data: SettingsData, section?: Section) {
   saved.value = data
-  for (const key of (section ? [section] : ['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed', 'hosting']) as Section[]) {
+  for (const key of (section ? [section] : ['site', 'branding', 'stripe', 'smtp', 'tracking', 'feed', 'hosting', 'followups']) as Section[]) {
     forms[key] = { ...data[key].values }
     if (key === 'stripe') { forms.stripe.secret = ''; forms.stripe.webhook_secret = '' }
     if (key === 'smtp') forms.smtp.password = ''
@@ -46,7 +47,7 @@ async function load() {
   catch (error) { failure.value = errorText(error) }
   finally { pending.value = false }
 }
-async function save(section: 'site' | 'stripe' | 'smtp' | 'tracking' | 'feed' | 'hosting') {
+async function save(section: 'site' | 'stripe' | 'smtp' | 'tracking' | 'feed' | 'hosting' | 'followups') {
   if (!saved.value) return
   saving.value = true; failure.value = ''; message.value = ''
   try {
@@ -151,6 +152,26 @@ onMounted(load)
             <p class="text-xs text-text-muted">This is a native feed for 247.bd packages, using CTX-style catalog fields. Add package-specific product images in Plans. Catalog acceptance depends on the destination’s product and subscription rules; generating a feed does not submit it.</p>
             <NuxtLink to="/admin/plans" class="text-sm text-brand">Manage packages and images →</NuxtLink>
             <div><button class="btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save feed settings' }}</button></div>
+          </form>
+
+          <form v-else-if="active === 'followups'" class="mt-8 space-y-6" @submit.prevent="save('followups')">
+            <label class="flex items-center gap-3 text-sm font-semibold"><input v-model="forms.followups.enabled" type="checkbox" :disabled="saving">Send follow-up emails</label>
+            <label class="flex items-center gap-3 text-sm font-semibold"><input v-model="forms.followups.test_mode" type="checkbox" :disabled="saving">Test mode</label>
+            <p class="rounded-lg bg-surface2 p-4 text-sm text-text-secondary">While test mode is on, nothing reaches a customer: every email is written for the real customer but delivered to the test address below, with the customer’s address in the subject. With no test address saved, nothing is sent. Turning test mode off emails only customers whose reminder became due in the last 48 hours, never a backlog.</p>
+            <label class="settings-field max-w-md"><span>Test email address</span><input v-model="forms.followups.test_email" type="email" maxlength="254" placeholder="you@example.com" :disabled="saving"></label>
+            <div>
+              <h3 class="text-sm font-semibold">Messages and timing</h3>
+              <p class="mt-1 text-xs text-text-muted">Days are counted from sign-up, from the page’s creation or publication, or from the unfinished checkout or payment. Each message is sent once. A later reminder of the same kind must be on a later day.</p>
+              <div class="mt-4 divide-y divide-border rounded-lg border border-border">
+                <div v-for="item in saved.followup_messages" :key="item.key" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <span class="min-w-0 flex-1">{{ item.label }} <small class="block text-xs text-text-muted">Sent {{ item.sent }} {{ item.sent === 1 ? 'time' : 'times' }}</small></span>
+                  <label v-if="item.timed" class="flex items-center gap-2 text-xs text-text-secondary">Day <input v-model.number="forms.followups[`day_${item.key}`]" type="number" min="1" max="60" required class="w-20 rounded-lg border border-border bg-white px-2 py-1.5 text-sm" :aria-label="`Day of: ${item.label}`" :disabled="saving"></label>
+                  <span v-else class="text-xs text-text-muted">{{ item.key === 'payment_failed' || item.key === 'plan_ended' ? 'When it happens' : 'Within the hour' }}</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-xs text-text-muted">Customers who press “Stop these reminders” in an email, staff accounts and disabled accounts are never written to. Emails go out through the SMTP connection in Email (SMTP).</p>
+            <button class="btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save follow-up settings' }}</button>
           </form>
 
           <form v-else-if="active === 'smtp'" class="mt-8 space-y-6" autocomplete="off" @submit.prevent="save('smtp')">

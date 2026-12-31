@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\QrCodeController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\StaffAccessController;
+use App\Http\Controllers\Api\V1\UnsubscribeController;
 use App\Http\Controllers\Api\V1\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     });
 
     Route::post('links', [LinkController::class, 'store'])->middleware(['link.creator', 'throttle:link-create']);
+    // Reached from follow-up emails, signed out. The token in the address is the only credential.
+    Route::get('unsubscribe', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1');
+    Route::post('unsubscribe', [UnsubscribeController::class, 'update'])->middleware('throttle:30,1');
     Route::post('abuse-reports', [AbuseReportController::class, 'store'])->middleware('throttle:abuse-reports');
 
     // A new customer may pay for a plan before confirming their email address; everything else waits for verification.
