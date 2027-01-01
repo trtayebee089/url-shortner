@@ -15,7 +15,9 @@ export default defineEventHandler((event) => {
   }
   const apiOrigin = new URL(config.public.apiBase).origin
   const advertisingPage = isAdvertisingPath(path) || /^\/@[a-z0-9_.-]{3,30}$/.test(path)
-  const adScripts = advertisingPage ? ' https://connect.facebook.net https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://analytics.tiktok.com' : ''
+  // googleads.g.doubleclick.net serves the Google Ads remarketing request as a script. The two CDN entries are
+  // limited to the one package Meta's Tag Manager template loads (jsDelivr first, unpkg as its fallback).
+  const adScripts = advertisingPage ? ' https://connect.facebook.net https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net https://cdn.jsdelivr.net/npm/meta-capi-param-builder-clientjs/ https://unpkg.com/meta-capi-param-builder-clientjs/ https://analytics.tiktok.com' : ''
   const adConnections = advertisingPage ? ' https://www.facebook.com https://connect.facebook.net https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://*.google-analytics.com https://analytics.tiktok.com https://*.tiktok.com' : ''
 
   setResponseHeader(event, 'X-Content-Type-Options', 'nosniff')

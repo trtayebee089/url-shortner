@@ -9,6 +9,8 @@ describe('advertising boundaries and real app events', () => {
     expect(isAdvertisingPath('/dashboard/api')).toBe(false)
     expect(isAdvertisingPath('/dashboard/billing')).toBe(true)
     expect(safeTrackingLocation('/pricing', '?utm_source=google')).toBe(true)
+    expect(safeTrackingLocation('/pricing', '?gad_source=1&gad_campaignid=123&gclid=abc&gbraid=def&wbraid=ghi')).toBe(true)
+    expect(safeTrackingLocation('/register', '?gtm_debug=1712345678901')).toBe(true)
     expect(safeTrackingLocation('/pricing', '?email=private@example.test')).toBe(false)
     expect(safeTrackingLocation('/auth/complete', '?ticket=secret')).toBe(false)
     expect(safeTrackingLocation('/@publicuser')).toBe(true)

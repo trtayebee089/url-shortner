@@ -15,7 +15,8 @@ export function isAdvertisingPath(path: string) {
 }
 export function safeTrackingLocation(path: string, search = '', hash = '') {
   if (hash) return false
-  const allowed = /^(utm_(source|medium|campaign|term|content|id)|gclid|fbclid|ttclid|msclkid|plan|interval|checkout)$/
+  // Google adds gad_source, gad_campaignid and gbraid/wbraid to ad clicks; Tag Assistant adds gtm_debug to the page it previews.
+  const allowed = /^(utm_(source|medium|campaign|term|content|id)|gclid|gbraid|wbraid|gad_source|gad_campaignid|gtm_debug|fbclid|ttclid|msclkid|plan|interval|checkout)$/
   return [...new URLSearchParams(search).keys()].every(key => allowed.test(key)) && (isAdvertisingPath(path) || /^\/@[A-Za-z0-9_.-]{3,30}$/.test(path))
 }
 /** Custom head/body code runs only on the site's own advertising pages, never on admin, credential or customer bio pages. */
